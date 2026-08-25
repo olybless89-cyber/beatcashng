@@ -5,6 +5,7 @@ const adminCtrl = require('../controllers/adminController');
 const planCtrl = require('../controllers/planController');
 const songCtrl = require('../controllers/songController');
 const invCtrl = require('../controllers/investmentController');
+const mailCtrl = require('../controllers/mailController');
 const { query } = require('../config/db');
 const { ok } = require('../utils/helpers');
 
@@ -59,10 +60,15 @@ router.post('/songs', songCtrl.adminCreateSong);
 router.patch('/songs/:id', songCtrl.adminUpdateSong);
 router.delete('/songs/:id', songCtrl.adminDeleteSong);
 
+// Mailbox (built-in webmail)
+router.get('/mail', mailCtrl.adminInbox);
+router.get('/mail/unread-count', mailCtrl.adminUnreadCount);
+router.get('/mail/:id', mailCtrl.adminReadMessage);
+router.post('/mail', mailCtrl.adminSend);
+
 // Settings
 router.get('/settings', adminCtrl.getSettings);
 router.put('/settings/:key', adminCtrl.updateSetting);
-router.post('/settings/smtp-test', adminCtrl.sendTestEmail);
 
 // Audit log
 router.get('/audit-logs', adminCtrl.auditLogs);

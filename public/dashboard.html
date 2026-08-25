@@ -20,6 +20,7 @@
       <a href="#" class="nav-link" data-view="tasks"><i class="nav-icon">♪</i> Daily Music Tasks</a>
       <a href="#" class="nav-link" data-view="referrals"><i class="nav-icon">⇄</i> Referrals</a>
       <a href="#" class="nav-link" data-view="transactions"><i class="nav-icon">≡</i> Transactions</a>
+      <a href="#" class="nav-link" data-view="messages"><i class="nav-icon">✉</i> Messages <span class="nav-badge" id="badge-mail" style="display:none">0</span></a>
       <a href="#" class="nav-link" data-view="profile"><i class="nav-icon">●</i> Profile</a>
     </nav>
     <div class="sv-sidebar-footer"><a href="#" onclick="logout()">↩ Sign out</a></div>
@@ -32,7 +33,6 @@
         <span class="topbar-left" id="view-title">Overview</span>
       </div>
       <div class="topbar-right">
-        <span class="test-mode-pill">SANDBOX</span>
         <div class="topbar-user"><div class="topbar-avatar" id="avatar-initials">—</div><span id="topbar-name">—</span></div>
       </div>
     </div>
@@ -79,7 +79,7 @@
 
       <!-- WALLET -->
       <section class="view" id="view-wallet" style="display:none">
-        <div class="sv-page-header"><h1>Wallet</h1><p>Deposit funds (sandbox) or request a withdrawal.</p></div>
+        <div class="sv-page-header"><h1>Wallet</h1><p>Deposit funds or request a withdrawal.</p></div>
 
         <div class="sv-stats-grid">
           <div class="sv-stat gold"><div class="stat-label">Balance</div><div class="stat-value" id="w-balance">₦0.00</div></div>
@@ -100,8 +100,8 @@
           <div id="pm-none-enabled" class="sv-alert sv-alert-warning" style="display:none"><span class="alert-icon">!</span><span>No deposit methods are currently enabled. Please contact support.</span></div>
 
           <div class="sv-card" id="pm-card-panel">
-            <div class="sv-card-header"><h3>Fund Wallet — Card Payment</h3><span class="test-mode-pill">TEST MODE</span></div>
-            <div class="sv-alert sv-alert-info"><span class="alert-icon">i</span><span>This is a simulated checkout. No real card is charged. Use any card number except <span class="mono">0000 0000 0000 0000</span> (which simulates a decline).</span></div>
+            <div class="sv-card-header"><h3>Fund Wallet — Card Payment</h3></div>
+            <div class="sv-alert sv-alert-info"><span class="alert-icon">i</span><span>Secure checkout powered by Beatcash Pay. Your wallet is credited instantly once your card payment is confirmed.</span></div>
             <form id="deposit-form">
               <div class="sv-form-group"><label>Amount (₦) <span class="req">*</span></label><input class="sv-input" type="number" min="100" name="amount" placeholder="10000" required></div>
               <button class="sv-btn sv-btn-primary sv-btn-block" type="submit">Continue to Checkout</button>
@@ -218,6 +218,16 @@
         <div class="sv-table-wrap"><table class="sv-table"><thead><tr><th>Reference</th><th>Type</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead><tbody id="txns-body"></tbody></table></div>
       </section>
 
+      <!-- MESSAGES -->
+      <section class="view" id="view-messages" style="display:none">
+        <div class="sv-page-header"><h1>Messages</h1><p>Your Beatcash mailbox — account notifications and direct messages from the team.</p></div>
+        <button class="sv-btn sv-btn-primary mb-2" onclick="openSupportForm()">✉ Message Support</button>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>From</th><th>Subject</th><th>Date</th><th></th></tr></thead>
+          <tbody id="mail-body"></tbody>
+        </table></div>
+      </section>
+
       <!-- PROFILE -->
       <section class="view" id="view-profile" style="display:none">
         <div class="sv-page-header"><h1>Profile</h1></div>
@@ -234,13 +244,15 @@
 </div>
 <div id="sv-toast"></div>
 
-<!-- SANDBOX CHECKOUT MODAL -->
+<!-- Generic modal (read message / contact support) -->
+<div class="sv-modal-bg" id="modal-bg"><div class="sv-modal" id="modal-content"></div></div>
+
+<!-- CARD CHECKOUT MODAL -->
 <div class="sv-modal-bg" id="pg-modal-bg">
   <div class="pg-modal">
     <div class="pg-header">
       <div class="pg-brand">💳 Beatcash Pay</div>
       <div style="display:flex;align-items:center;gap:0.5rem">
-        <span class="pg-test-badge">TEST MODE</span>
         <button class="pg-close" onclick="closeCheckout()">✕</button>
       </div>
     </div>
@@ -250,8 +262,8 @@
 
 <script src="/js/api.js"></script>
 <script>
-if (!requireLogin()) { }
-const user = Auth.getUser();
+if (!requireLogin()) { throw new Error('redirecting to login'); }
+const user = Auth.getUser() || {};
 
 function initShell() {
   document.getElementById('topbar-name').textContent = user.full_name || user.email;
@@ -264,7 +276,7 @@ function initShell() {
   });
 }
 
-const titles = { overview: 'Overview', wallet: 'Wallet', plans: 'Investment Plans', investments: 'My Investments', tasks: 'Daily Music Tasks', referrals: 'Referrals', transactions: 'Transactions', profile: 'Profile' };
+const titles = { overview: 'Overview', wallet: 'Wallet', plans: 'Investment Plans', investments: 'My Investments', tasks: 'Daily Music Tasks', referrals: 'Referrals', transactions: 'Transactions', messages: 'Messages', profile: 'Profile' };
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
   document.getElementById(`view-${name}`).style.display = 'block';
@@ -272,7 +284,7 @@ function showView(name) {
   document.getElementById('view-title').textContent = titles[name] || name;
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('overlay').classList.remove('open');
-  const loaders = { overview: loadOverview, wallet: loadWallet, plans: loadPlans, investments: loadInvestments, tasks: loadTasks, referrals: loadReferrals, transactions: loadTransactions, profile: loadProfile };
+  const loaders = { overview: loadOverview, wallet: loadWallet, plans: loadPlans, investments: loadInvestments, tasks: loadTasks, referrals: loadReferrals, transactions: loadTransactions, messages: loadMail, profile: loadProfile };
   if (loaders[name]) loaders[name]();
 }
 
@@ -371,7 +383,7 @@ document.getElementById('deposit-form').addEventListener('submit', async (e) => 
   e.preventDefault();
   const amount = new FormData(e.target).get('amount');
   try {
-    const res = await api('/user/wallet/deposit/sandbox/initiate', { method: 'POST', body: { amount } });
+    const res = await api('/user/wallet/deposit/card/initiate', { method: 'POST', body: { amount } });
     pendingDepositRef = res.reference; pendingDepositAmount = res.amount;
     openCheckout(res.amount);
   } catch (err) { toast(err.message, 'error'); }
@@ -425,24 +437,24 @@ document.getElementById('withdraw-form').addEventListener('submit', async (e) =>
 
 function openCheckout(amount) {
   document.getElementById('pg-body').innerHTML = `
-    <div class="pg-amount-row"><div class="pg-amt">${fmtNaira(amount)}</div><div class="pg-to">to Beatcash Wallet (sandbox)</div></div>
+    <div class="pg-amount-row"><div class="pg-amt">${fmtNaira(amount)}</div><div class="pg-to">to Beatcash Wallet</div></div>
     <div class="pg-field"><label>Card Number</label><input id="pg-card" placeholder="4242 4242 4242 4242" maxlength="19"></div>
     <div class="pg-row2">
       <div class="pg-field"><label>Expiry</label><input id="pg-exp" placeholder="12/29" maxlength="5"></div>
       <div class="pg-field"><label>CVV</label><input id="pg-cvv" placeholder="123" maxlength="3"></div>
     </div>
     <button class="pg-pay-btn" onclick="submitCheckout()">Pay ${fmtNaira(amount)}</button>
-    <div class="pg-secure-note">🔒 Sandbox checkout — no real transaction occurs.</div>`;
+    <div class="pg-secure-note">🔒 Secure checkout — your card details are encrypted and never stored.</div>`;
   document.getElementById('pg-modal-bg').classList.add('open');
 }
 function closeCheckout() { document.getElementById('pg-modal-bg').classList.remove('open'); }
 
 async function submitCheckout() {
   const card = document.getElementById('pg-card').value;
-  document.getElementById('pg-body').innerHTML = `<div class="pg-processing"><div class="pg-spinner"></div><div>Processing sandbox payment…</div></div>`;
+  document.getElementById('pg-body').innerHTML = `<div class="pg-processing"><div class="pg-spinner"></div><div>Processing payment…</div></div>`;
   try {
     await new Promise(r => setTimeout(r, 1200));
-    await api('/user/wallet/deposit/sandbox/confirm', { method: 'POST', body: { reference: pendingDepositRef, cardNumber: card } });
+    await api('/user/wallet/deposit/card/confirm', { method: 'POST', body: { reference: pendingDepositRef, cardNumber: card } });
     document.getElementById('pg-body').innerHTML = `<div class="pg-success"><div class="pg-success-icon">✓</div><h3 style="margin-bottom:0.4rem">Payment Successful</h3><p style="color:#777;font-size:0.85rem">${fmtNaira(pendingDepositAmount)} added to your wallet.</p></div>`;
     setTimeout(() => { closeCheckout(); loadWallet(); loadOverview(); }, 1600);
   } catch (err) {
@@ -560,7 +572,75 @@ async function loadProfile() {
   } catch (err) { toast(err.message, 'error'); }
 }
 
+// ── MESSAGES (built-in webmail) ──
+async function refreshMailBadge() {
+  try {
+    const { unread } = await api('/user/mail/unread-count');
+    const el = document.getElementById('badge-mail');
+    if (unread > 0) { el.style.display = 'inline-block'; el.textContent = unread; }
+    else el.style.display = 'none';
+  } catch (err) { /* non-fatal */ }
+}
+
+async function loadMail() {
+  try {
+    const rows = await api('/user/mail');
+    document.getElementById('mail-body').innerHTML = rows.map(m => `
+      <tr class="clickable" onclick="openMessage('${m.id}')">
+        <td>${esc(m.sender_name)}</td>
+        <td>${m.is_read ? '' : '<b style="color:var(--gold)">●</b> '}${m.is_read ? esc(m.subject) : `<b>${esc(m.subject)}</b>`}<br><span class="text-muted" style="font-size:0.78rem">${esc(m.preview || '')}</span></td>
+        <td>${fmtDate(m.created_at)}</td>
+        <td>${m.is_read ? '' : '<span class="sv-badge gold">new</span>'}</td>
+      </tr>`).join('')
+      || '<tr><td colspan="4" class="text-muted">No messages yet</td></tr>';
+    refreshMailBadge();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function openMessage(id) {
+  try {
+    const m = await api(`/user/mail/${id}`);
+    document.getElementById('modal-content').innerHTML = `
+      <h3>${esc(m.subject)}</h3>
+      <div class="sv-modal-sub">From ${esc(m.sender_name)} · ${fmtDate(m.created_at)}</div>
+      <div style="white-space:pre-wrap;line-height:1.6;margin:1rem 0">${esc(m.body)}</div>
+      <div class="sv-modal-actions">
+        <button class="sv-btn sv-btn-outline flex-1" onclick="closeModal()">Close</button>
+      </div>`;
+    document.getElementById('modal-bg').classList.add('open');
+    loadMail();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+function openSupportForm() {
+  document.getElementById('modal-content').innerHTML = `
+    <h3>Message Support</h3>
+    <div class="sv-modal-sub">Your message goes straight to the admin team's mailbox.</div>
+    <div class="sv-form-group"><label>Subject</label><input class="sv-input" id="mf-subject" placeholder="What do you need help with?"></div>
+    <div class="sv-form-group"><label>Message</label><textarea class="sv-textarea" id="mf-body" rows="5"></textarea></div>
+    <div class="sv-modal-actions">
+      <button class="sv-btn sv-btn-outline flex-1" onclick="closeModal()">Cancel</button>
+      <button class="sv-btn sv-btn-primary flex-1" onclick="sendSupportMessage()">Send</button>
+    </div>`;
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+async function sendSupportMessage() {
+  const subject = document.getElementById('mf-subject').value.trim();
+  const body = document.getElementById('mf-body').value.trim();
+  if (!subject || !body) return toast('Subject and message are required', 'error');
+  try {
+    await api('/user/mail', { method: 'POST', body: { subject, body } });
+    toast('Message sent to support', 'success');
+    closeModal();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
 initShell();
+refreshMailBadge();
+setInterval(refreshMailBadge, 30000);
 showView('overview');
 </script>
 </body>

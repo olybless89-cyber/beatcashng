@@ -5,6 +5,7 @@
 
 const { query, withTransaction } = require('../config/db');
 const { genReference, addWeeks, money } = require('../utils/helpers');
+const mail = require('../utils/mailer');
 
 async function getEligibility(userId, songsPerDay, sinceDate) {
   const requiredDays = 7;
@@ -51,8 +52,18 @@ async function runWeeklyROI({ dryRun = false } = {}) {
           );
           summary.totalPaid += roiAmount;
           summary.paid += 1;
+          mail.notifyUser(
+            inv.user_id,
+            `Weekly ROI credited — ${mail.fmtNaira(roiAmount)}`,
+            `Hi ${inv.full_name},\n\nYour week ${inv.weeks_paid + 1} ROI of ${mail.fmtNaira(roiAmount)} on your ${mail.fmtNaira(inv.amount)} investment has been credited to your wallet.\n\nKeep completing your daily music tasks to stay eligible for the next payout.`
+          );
         } else {
           summary.deferred += 1;
+          mail.notifyUser(
+            inv.user_id,
+            'Weekly ROI deferred — daily tasks incomplete',
+            `Hi ${inv.full_name},\n\nYour week ${inv.weeks_paid + 1} ROI cycle ended without payout because the daily music task requirement was not met for at least 70% of the cycle.\n\nComplete your daily tasks every day to qualify for the next payout.`
+          );
         }
 
         const weeksPaid = inv.weeks_paid + 1; // cycle counted whether paid or deferred

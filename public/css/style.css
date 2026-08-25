@@ -605,7 +605,7 @@ h1,h2,h3,h4,h5 { font-family: 'Bricolage Grotesque', system-ui, 'Segoe UI', Aria
   padding: 3px 9px; border-radius: 999px;
 }
 
-/* ── PAYMENT GATEWAY MODAL (sandbox checkout) ───────────────────────── */
+/* ── PAYMENT GATEWAY MODAL (card checkout) ──────────────────────────── */
 .pg-modal {
   background: #fff; color: #1a1a1a; border-radius: 14px;
   max-width: 380px; width: 100%; overflow: hidden;

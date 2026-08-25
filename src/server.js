@@ -17,7 +17,7 @@ async function start() {
   }
 
   app.listen(PORT, () => {
-    console.log(`Beatcash API running on http://localhost:${PORT} (payment mode: ${process.env.PAYMENT_MODE || 'sandbox'})`);
+    console.log(`Beatcash API running on http://localhost:${PORT} (payment mode: ${process.env.PAYMENT_MODE || 'live'})`);
   });
 
   // Run the ROI engine once a day at 01:00 server time.

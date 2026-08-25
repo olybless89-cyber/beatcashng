@@ -1,88 +1,70 @@
+// Built-in webmail service — Beatcash's own mail system.
+// No external email provider is used: every message is a row in
+// `mail_messages`, delivered instantly to the recipient's mailbox
+// (Admin → Mailbox for staff, Dashboard → Messages for users).
+// All helpers are best-effort: they log and swallow errors so a mail
+// problem can never break the request that triggered it.
+
 const { query } = require('../config/db');
 
-const DEFAULT_SMTP_SETTINGS = {
-  host: '',
-  port: 587,
-  secure: false, // true = TLS on connect (port 465), false = STARTTLS (port 587) or plain
-  username: '',
-  password: '',
-  fromName: 'Beatcash NG',
-  fromEmail: '',
-};
+const SYSTEM_SENDER = 'Beatcash NG';
 
-// SMTP credentials are admin-configurable (Admin → Settings → Email), stored
-// as JSONB in the generic `settings` table under key 'smtp_settings'. This
-// mirrors the payment_methods / crypto_wallets pattern used elsewhere.
-async function getSmtpSettings() {
-  const { rows } = await query(`SELECT value FROM settings WHERE key = 'smtp_settings'`);
-  if (!rows.length) return { ...DEFAULT_SMTP_SETTINGS };
-  return { ...DEFAULT_SMTP_SETTINGS, ...rows[0].value };
+function fmtNaira(n) {
+  return '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// Never return the raw password to the frontend — the settings GET endpoint
-// should call this, not getSmtpSettings(), when preparing a response for the
-// admin UI. The Save form re-submits a fresh password each time, so the UI
-// never needs to display the stored one.
-async function getSmtpSettingsForDisplay() {
-  const s = await getSmtpSettings();
-  return { ...s, password: s.password ? '••••••••' : '', hasPassword: !!s.password };
+async function deliver({ senderId = null, senderName = SYSTEM_SENDER, senderEmail = null, recipientId, subject, body, category = 'message' }) {
+  const { rows } = await query(
+    `INSERT INTO mail_messages (sender_id, sender_name, sender_email, recipient_id, subject, body, category)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+    [senderId, senderName, senderEmail, recipientId, String(subject).slice(0, 200), body, category]
+  );
+  return rows[0];
 }
 
-function isConfigured(settings) {
-  return !!(settings.host && settings.fromEmail);
+async function getAdminIds() {
+  const { rows } = await query(`SELECT id FROM users WHERE role = 'admin' AND status = 'active'`);
+  return rows.map((r) => r.id);
 }
 
-// Lazy-require nodemailer so this file can be `require()`d (and the app can
-// boot) even before `npm install` has pulled it in — the error only surfaces
-// when an email actually needs to send, not at server startup.
-function loadNodemailer() {
+// System notification to a single user (deposit, withdrawal, ROI, etc.)
+async function notifyUser(userId, subject, body) {
   try {
-    return require('nodemailer');
-  } catch (e) {
-    throw new Error('nodemailer is not installed — run `npm install` to enable email sending.');
-  }
-}
-
-async function sendMail({ to, subject, html, text }) {
-  const settings = await getSmtpSettings();
-  if (!isConfigured(settings)) {
-    throw new Error('SMTP is not configured yet. Set it up in Admin → Settings → Email.');
-  }
-  const nodemailer = loadNodemailer();
-  const transporter = nodemailer.createTransport({
-    host: settings.host,
-    port: Number(settings.port) || 587,
-    secure: !!settings.secure,
-    auth: settings.username ? { user: settings.username, pass: settings.password } : undefined,
-  });
-  const info = await transporter.sendMail({
-    from: `"${settings.fromName || 'Beatcash NG'}" <${settings.fromEmail}>`,
-    to,
-    subject,
-    html,
-    text: text || undefined,
-  });
-  return info;
-}
-
-// Best-effort helper for call sites (e.g. registration) that should never
-// fail the parent request just because email isn't configured or the SMTP
-// server rejected the send. Logs and swallows the error.
-async function sendMailBestEffort(opts) {
-  try {
-    await sendMail(opts);
-    return true;
+    return await deliver({ recipientId: userId, subject, body, category: 'notification' });
   } catch (err) {
-    console.warn('[mailer] send skipped/failed:', err.message);
-    return false;
+    console.warn('[mail] notifyUser failed:', err.message);
+    return null;
   }
 }
 
-module.exports = {
-  DEFAULT_SMTP_SETTINGS,
-  getSmtpSettings,
-  getSmtpSettingsForDisplay,
-  isConfigured,
-  sendMail,
-  sendMailBestEffort,
-};
+// Notification to every active admin (new registrations, pending deposits,
+// withdrawal requests, contact-form messages, …)
+async function notifyAdmins(subject, body, { category = 'notification', senderId = null, senderName = SYSTEM_SENDER, senderEmail = null } = {}) {
+  try {
+    const adminIds = await getAdminIds();
+    for (const id of adminIds) {
+      await deliver({ senderId, senderName, senderEmail, recipientId: id, subject, body, category });
+    }
+    return adminIds.length;
+  } catch (err) {
+    console.warn('[mail] notifyAdmins failed:', err.message);
+    return 0;
+  }
+}
+
+// Direct message from one user to another (used for admin → user mail).
+async function sendUserMail({ senderId, senderName, recipientId, subject, body }) {
+  return deliver({ senderId, senderName, recipientId, subject, body, category: 'message' });
+}
+
+// Guest contact form on the landing page → admin inbox.
+async function forwardContactMessage({ name, email, subject, message }) {
+  const body = `From: ${name} <${email}>\n\n${message}`;
+  return notifyAdmins(subject || `Contact form message from ${name}`, body, {
+    category: 'contact',
+    senderName: name,
+    senderEmail: email,
+  });
+}
+
+module.exports = { fmtNaira, deliver, notifyUser, notifyAdmins, sendUserMail, forwardContactMessage, SYSTEM_SENDER };

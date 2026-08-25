@@ -7,8 +7,6 @@
 <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-<div class="sv-announce warning">⚠ Sandbox environment — no real money moves on this build. All payments are simulated for testing.</div>
-
 <nav class="lp-nav">
   <div class="sv-logo"><a href="/index.html" style="display:flex;align-items:center;gap:0.5rem;text-decoration:none"><svg style="height:44px;width:auto;display:block" viewBox="0 0 210 52" xmlns="http://www.w3.org/2000/svg">
   <circle cx="26" cy="26" r="23" fill="#1A140E" stroke="#CAA236" stroke-width="1.5"/>
@@ -42,7 +40,7 @@
     <a href="/login.html" class="sv-btn sv-btn-outline sv-btn-lg">Sign In</a>
   </div>
   <div style="display:flex;gap:1.75rem;justify-content:center;flex-wrap:wrap;margin-top:2.4rem;font-size:0.85rem;color:var(--muted)">
-    <span><span style="width:.5rem;height:.5rem;border-radius:50%;display:inline-block;margin-right:.4rem;background:var(--gold);box-shadow:0 0 0 3px var(--gold-dim)"></span>Weekly payouts <b style="color:var(--text)">sandbox</b></span>
+    <span><span style="width:.5rem;height:.5rem;border-radius:50%;display:inline-block;margin-right:.4rem;background:var(--gold);box-shadow:0 0 0 3px var(--gold-dim)"></span>Weekly payouts <b style="color:var(--text)">automated</b></span>
     <span><span style="width:.5rem;height:.5rem;border-radius:50%;display:inline-block;margin-right:.4rem;background:var(--gold);box-shadow:0 0 0 3px var(--gold-dim)"></span>Referral bonuses <b style="color:var(--text)">enabled</b></span>
   </div>
 </div>
@@ -55,7 +53,7 @@
 <div class="lp-section" style="padding-top:0">
   <div class="sv-stats-grid" style="grid-template-columns:repeat(4,1fr)" id="lp-stats">
     <div class="sv-stat gold"><div class="stat-label">Active Investors</div><div class="stat-value" id="stat-investors">—</div></div>
-    <div class="sv-stat gold"><div class="stat-label">ROI Paid Out (test)</div><div class="stat-value" style="font-size:1.2rem" id="stat-roi">—</div></div>
+    <div class="sv-stat gold"><div class="stat-label">ROI Paid Out</div><div class="stat-value" style="font-size:1.2rem" id="stat-roi">—</div></div>
     <div class="sv-stat"><div class="stat-label">Max Weekly ROI</div><div class="stat-value text-gold" id="stat-maxroi">—</div></div>
     <div class="sv-stat"><div class="stat-label">Payout Schedule</div><div class="stat-value" style="font-size:1rem">Weekly</div></div>
   </div>
@@ -66,7 +64,7 @@
   <div class="lp-section-title">How It Works</div>
   <div class="lp-section-sub">Four simple steps to start earning</div>
   <div class="lp-steps">
-    <div class="lp-step"><div class="step-num">1</div><h4>Fund Wallet</h4><p>Deposit funds via sandbox card or manual proof upload.</p></div>
+    <div class="lp-step"><div class="step-num">1</div><h4>Fund Wallet</h4><p>Deposit funds instantly by card, or via bank transfer and crypto.</p></div>
     <div class="lp-step"><div class="step-num">2</div><h4>Choose a Plan</h4><p>Pick an investment plan that fits your budget and target ROI.</p></div>
     <div class="lp-step"><div class="step-num">3</div><h4>Listen Daily</h4><p>Complete your daily music tasks to stay eligible for weekly ROI.</p></div>
     <div class="lp-step"><div class="step-num">4</div><h4>Earn Every Week</h4><p>ROI is automatically credited to your wallet every week.</p></div>
@@ -81,15 +79,31 @@
   </div>
 </div>
 
+<div class="lp-section" id="contact">
+  <div class="eyebrow" style="justify-content:center;display:flex;margin-bottom:1rem">Get In Touch</div>
+  <div class="lp-section-title">Contact Us</div>
+  <div class="lp-section-sub">Questions about plans, deposits or payouts? Message the team — we reply right inside your account mailbox.</div>
+  <div class="sv-card" style="max-width:520px;margin:0 auto">
+    <div id="contact-alert"></div>
+    <form id="contact-form">
+      <div class="sv-form-row">
+        <div class="sv-form-group"><label>Name <span class="req">*</span></label><input class="sv-input" type="text" name="name" required></div>
+        <div class="sv-form-group"><label>Email <span class="req">*</span></label><input class="sv-input" type="email" name="email" required></div>
+      </div>
+      <div class="sv-form-group"><label>Subject</label><input class="sv-input" type="text" name="subject" placeholder="What is this about?"></div>
+      <div class="sv-form-group"><label>Message <span class="req">*</span></label><textarea class="sv-textarea" name="message" rows="4" required></textarea></div>
+      <button class="sv-btn sv-btn-primary sv-btn-block" type="submit">Send Message</button>
+    </form>
+  </div>
+</div>
+
 <footer class="lp-footer">
   <div style="margin-bottom:0.5rem">
-    <a href="#" style="color:var(--muted);margin:0 0.75rem">About</a>
-    <a href="#" style="color:var(--muted);margin:0 0.75rem">FAQ</a>
-    <a href="#" style="color:var(--muted);margin:0 0.75rem">Terms</a>
-    <a href="#" style="color:var(--muted);margin:0 0.75rem">Privacy</a>
+    <a href="#contact" style="color:var(--muted);margin:0 0.75rem">Contact</a>
+    <a href="/login.html" style="color:var(--muted);margin:0 0.75rem">Sign In</a>
+    <a href="/login.html?tab=register" style="color:var(--muted);margin:0 0.75rem">Get Started</a>
   </div>
   <div>© 2026 Beatcash. All rights reserved.</div>
-  <div style="font-size:0.78rem;margin-top:0.35rem;color:rgba(136,136,144,0.6)">© 2026 Beatcash. Sandbox environment — running in test mode.</div>
 </footer>
 <div id="sv-toast"></div>
 
@@ -142,6 +156,28 @@ function renderPlans(plans) {
       <a href="/login.html?tab=register" class="sv-btn sv-btn-primary sv-btn-block">Get Started</a>
     </div>`).join('');
 }
+
+document.getElementById('contact-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/public/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: fd.get('name'), email: fd.get('email'), subject: fd.get('subject'), message: fd.get('message') }),
+    });
+    const j = await r.json();
+    if (!j.success) throw new Error(j.message || 'Failed to send');
+    document.getElementById('contact-alert').innerHTML = `<div class="sv-alert sv-alert-success"><span class="alert-icon">✓</span><span>${esc(j.message)}</span></div>`;
+    e.target.reset();
+  } catch (err) {
+    document.getElementById('contact-alert').innerHTML = `<div class="sv-alert sv-alert-error"><span class="alert-icon">!</span><span>${esc(err.message)}</span></div>`;
+  } finally {
+    btn.disabled = false;
+  }
+});
 </script>
 </body>
 </html>

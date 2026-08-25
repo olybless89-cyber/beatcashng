@@ -18,6 +18,7 @@
       <a href="#" class="nav-link" data-view="deposits"><i class="nav-icon">↓</i> Deposits <span class="nav-badge" id="badge-deposits" style="display:none">0</span></a>
       <a href="#" class="nav-link" data-view="withdrawals"><i class="nav-icon">↑</i> Withdrawals <span class="nav-badge" id="badge-withdrawals" style="display:none">0</span></a>
       <a href="#" class="nav-link" data-view="investments"><i class="nav-icon">▤</i> Investments</a>
+      <a href="#" class="nav-link" data-view="mailbox"><i class="nav-icon">✉</i> Mailbox <span class="nav-badge" id="badge-mail" style="display:none">0</span></a>
       <div class="sv-nav-section">Content</div>
       <a href="#" class="nav-link" data-view="plans"><i class="nav-icon">◇</i> Plans</a>
       <a href="#" class="nav-link" data-view="songs"><i class="nav-icon">♪</i> Songs</a>
@@ -36,7 +37,6 @@
         <span class="topbar-left" id="view-title">Overview</span>
       </div>
       <div class="topbar-right">
-        <span class="test-mode-pill">SANDBOX</span>
         <div class="topbar-user"><div class="topbar-avatar" id="avatar-initials">—</div><span id="topbar-name">—</span></div>
       </div>
     </div>
@@ -78,7 +78,7 @@
 
       <!-- DEPOSITS -->
       <section class="view" id="view-deposits" style="display:none">
-        <div class="sv-page-header"><h1>Deposits</h1><p>Review sandbox card and manual bank-transfer deposits.</p></div>
+        <div class="sv-page-header"><h1>Deposits</h1><p>Review card, bank transfer and crypto deposits.</p></div>
         <div class="sv-tabs">
           <button class="sv-tab active" data-dtab="pending">Pending</button>
           <button class="sv-tab" data-dtab="approved">Approved</button>
@@ -111,6 +111,22 @@
         <div class="sv-table-wrap"><table class="sv-table">
           <thead><tr><th>User</th><th>Plan</th><th>Amount</th><th>ROI/wk</th><th>Active ROI (₦/wk)</th><th>Weeks Paid</th><th>Next Payout</th><th>Status</th></tr></thead>
           <tbody id="admin-investments-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- MAILBOX -->
+      <section class="view" id="view-mailbox" style="display:none">
+        <div class="sv-page-header"><h1>Mailbox</h1><p>Built-in webmail — every platform notification lands here, and you can mail any user directly.</p></div>
+        <div class="gap-row mb-2">
+          <div class="sv-tabs" style="margin-bottom:0">
+            <button class="sv-tab active" data-mbox="inbox">Inbox</button>
+            <button class="sv-tab" data-mbox="sent">Sent</button>
+          </div>
+          <button class="sv-btn sv-btn-primary" onclick="openCompose()">✉ Compose</button>
+        </div>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th id="mail-party-col">From</th><th>Subject</th><th>Type</th><th>Date</th><th></th></tr></thead>
+          <tbody id="mail-body"></tbody>
         </table></div>
       </section>
 
@@ -149,17 +165,6 @@
       <section class="view" id="view-settings" style="display:none">
         <div class="sv-page-header"><h1>Settings</h1><p>Platform-wide configuration.</p></div>
 
-        <div class="sv-card mb-2" style="max-width:520px">
-          <div class="sv-form-group"><label>Platform Mode</label>
-            <select class="sv-select" id="setting-mode">
-              <option value="sandbox">Sandbox (test mode — recommended)</option>
-              <option value="live">Live (real payments)</option>
-            </select>
-            <div class="sv-form-hint">Live mode requires a configured payment gateway and legal/regulatory sign-off. Do not switch this without completing the go-live checklist.</div>
-          </div>
-          <button class="sv-btn sv-btn-primary" onclick="saveSettings()">Save Settings</button>
-        </div>
-
         <div class="sv-card" style="max-width:520px">
           <div class="sv-card-header"><h3>Payment Methods</h3></div>
           <div class="sv-form-hint mb-2" style="margin-top:0">Turn deposit methods on or off. Disabled methods disappear from the user Wallet page immediately.</div>
@@ -167,7 +172,7 @@
           <div class="sv-toggle-row">
             <div>
               <div class="tr-title">💳 Card Payment</div>
-              <div class="tr-sub">Sandbox checkout — simulated card charge</div>
+              <div class="tr-sub">Instant card checkout via Beatcash Pay</div>
             </div>
             <label class="sv-toggle">
               <input type="checkbox" id="pm-card">
@@ -234,37 +239,13 @@
         </div>
 
         <div class="sv-card" style="max-width:520px">
-          <div class="sv-card-header"><h3>Email (SMTP) Settings</h3></div>
-          <div class="sv-form-hint mb-2" style="margin-top:0">
-            Used to send account emails (welcome email on signup, and any future
-            notifications). Leave the password field blank when saving to keep the
-            currently stored password unchanged.
-          </div>
-
-          <div class="sv-form-row">
-            <div class="sv-form-group"><label>SMTP Host</label><input class="sv-input" id="smtp-host" placeholder="smtp.gmail.com"></div>
-            <div class="sv-form-group"><label>Port</label><input class="sv-input" type="number" id="smtp-port" placeholder="587"></div>
-          </div>
-          <div class="sv-form-group"><label>Username</label><input class="sv-input" id="smtp-username" placeholder="you@example.com"></div>
-          <div class="sv-form-group"><label>Password</label><input class="sv-input" type="password" id="smtp-password" placeholder="(leave blank to keep current)"></div>
-          <div class="sv-form-row">
-            <div class="sv-form-group"><label>From Name</label><input class="sv-input" id="smtp-from-name" placeholder="Beatcash NG"></div>
-            <div class="sv-form-group"><label>From Email</label><input class="sv-input" id="smtp-from-email" placeholder="no-reply@beatcash.ng"></div>
-          </div>
-          <div class="sv-toggle-row" style="margin-bottom:0">
-            <div>
-              <div class="tr-title">Use TLS/SSL (port 465)</div>
-              <div class="tr-sub">Leave off for STARTTLS on port 587, the most common setup</div>
-            </div>
-            <label class="sv-toggle">
-              <input type="checkbox" id="smtp-secure">
-              <span class="track"></span>
-            </label>
-          </div>
-
-          <div class="gap-row mt-2">
-            <button class="sv-btn sv-btn-primary" onclick="saveSmtpSettings()">Save Email Settings</button>
-            <button class="sv-btn sv-btn-outline" onclick="sendTestEmail()">Send Test Email</button>
+          <div class="sv-card-header"><h3>Email &amp; Notifications</h3></div>
+          <div class="sv-form-hint" style="margin-top:0">
+            Beatcash uses its own built-in webmail — no external email provider needed.
+            Every registration, deposit, withdrawal, investment, ROI payout and contact-form
+            message is delivered to your <a href="#" onclick="showView('mailbox');return false" style="color:var(--gold)">Mailbox</a>,
+            and every user gets their own copy in Dashboard → Messages. You can reply or
+            compose new mail to any user from the Mailbox at any time.
           </div>
         </div>
       </section>
@@ -288,8 +269,8 @@
 
 <script src="/js/api.js"></script>
 <script>
-if (!requireAdminLogin()) { }
-const user = Auth.getUser();
+if (!requireAdminLogin()) { throw new Error('redirecting to login'); }
+const user = Auth.getUser() || {};
 
 function initShell() {
   document.getElementById('topbar-name').textContent = user.full_name || user.email;
@@ -299,7 +280,7 @@ function initShell() {
   document.querySelectorAll('.nav-link[data-view]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); showView(a.dataset.view); }));
 }
 
-const titles = { overview:'Overview', users:'Users', deposits:'Deposits', withdrawals:'Withdrawals', investments:'Investments', plans:'Plans', songs:'Songs', roi:'ROI Engine', settings:'Settings', audit:'Audit Log' };
+const titles = { overview:'Overview', users:'Users', deposits:'Deposits', withdrawals:'Withdrawals', investments:'Investments', mailbox:'Mailbox', plans:'Plans', songs:'Songs', roi:'ROI Engine', settings:'Settings', audit:'Audit Log' };
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
   document.getElementById(`view-${name}`).style.display = 'block';
@@ -307,7 +288,7 @@ function showView(name) {
   document.getElementById('view-title').textContent = titles[name] || name;
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('overlay').classList.remove('open');
-  const loaders = { overview: loadOverview, users: loadUsers, deposits: () => loadDeposits('pending'), withdrawals: () => loadWithdrawals('pending'), investments: loadInvestments, plans: loadPlans, songs: loadSongs, settings: loadSettings, audit: loadAudit };
+  const loaders = { overview: loadOverview, users: loadUsers, deposits: () => loadDeposits('pending'), withdrawals: () => loadWithdrawals('pending'), investments: loadInvestments, mailbox: () => loadMailbox(mailBox), plans: loadPlans, songs: loadSongs, settings: loadSettings, audit: loadAudit };
   if (loaders[name]) loaders[name]();
 }
 
@@ -332,6 +313,7 @@ async function loadOverview() {
 
     setBadge('badge-deposits', d.deposits.pending);
     setBadge('badge-withdrawals', d.withdrawals.pending);
+    refreshMailBadge();
 
     const allInv = await api('/admin/investments');
     const roiExposure = allInv.filter(i => i.status === 'active').reduce((s, i) => s + (Number(i.amount) * Number(i.weekly_roi_pct) / 100), 0);
@@ -576,22 +558,25 @@ async function loadInvestments() {
   } catch (err) { toast(err.message, 'error'); }
 }
 
+let plansCache = [];
 async function loadPlans() {
   try {
     const rows = await api('/admin/plans');
-    document.getElementById('plans-body').innerHTML = rows.map(p => `
+    plansCache = rows;
+    document.getElementById('plans-body').innerHTML = rows.map((p, idx) => `
       <tr><td>${p.name}</td><td>${Number(p.weekly_roi_pct)}%</td><td>${fmtNaira(p.min_amount)} – ${p.max_amount ? fmtNaira(p.max_amount) : '∞'}</td>
       <td>${p.songs_per_day}</td><td>${p.duration_weeks}</td><td>${p.active ? '✓' : '✕'}</td>
       <td class="admin-action-row">
-        <button class="sv-btn sv-btn-outline sv-btn-sm" onclick='openPlanForm(${JSON.stringify(p)})'>Edit</button>
+        <button class="sv-btn sv-btn-outline sv-btn-sm" onclick="openPlanForm(${idx})">Edit</button>
         <button class="sv-btn sv-btn-danger sv-btn-sm" onclick="deletePlan('${p.id}')">Deactivate</button>
       </td></tr>`).join('');
   } catch (err) { toast(err.message, 'error'); }
 }
-function openPlanForm(plan) {
-  const p = plan || { name:'', weekly_roi_pct:'', min_amount:'', max_amount:'', songs_per_day:1, duration_weeks:12, is_featured:false };
+function openPlanForm(planIdx) {
+  const p = (typeof planIdx === 'number' ? plansCache[planIdx] : null)
+    || { name:'', weekly_roi_pct:'', min_amount:'', max_amount:'', songs_per_day:1, duration_weeks:12, is_featured:false };
   document.getElementById('modal-content').innerHTML = `
-    <h3>${plan ? 'Edit' : 'New'} Plan</h3>
+    <h3>${typeof planIdx === 'number' ? 'Edit' : 'New'} Plan</h3>
     <div class="sv-modal-sub">Set the weekly ROI and investment range for this plan.</div>
     <div class="sv-form-group"><label>Name</label><input class="sv-input" id="pf-name" value="${p.name}"></div>
     <div class="sv-form-row">
@@ -629,21 +614,24 @@ async function deletePlan(id) {
   try { await api(`/admin/plans/${id}`, { method:'DELETE' }); toast('Plan deactivated', 'success'); loadPlans(); } catch (err) { toast(err.message, 'error'); }
 }
 
+let songsCache = [];
 async function loadSongs() {
   try {
     const rows = await api('/admin/songs');
-    document.getElementById('songs-body').innerHTML = rows.map(s => `
+    songsCache = rows;
+    document.getElementById('songs-body').innerHTML = rows.map((s, idx) => `
       <tr><td>${s.cover_emoji} ${s.title}</td><td>${s.artist}</td><td>${s.duration_secs}s</td><td>${s.active ? '✓' : '✕'}</td>
       <td class="admin-action-row">
-        <button class="sv-btn sv-btn-outline sv-btn-sm" onclick='openSongForm(${JSON.stringify(s)})'>Edit</button>
+        <button class="sv-btn sv-btn-outline sv-btn-sm" onclick="openSongForm(${idx})">Edit</button>
         <button class="sv-btn sv-btn-danger sv-btn-sm" onclick="deleteSong('${s.id}')">Remove</button>
       </td></tr>`).join('');
   } catch (err) { toast(err.message, 'error'); }
 }
-function openSongForm(song) {
-  const s = song || { title:'', artist:'', cover_emoji:'🎵', duration_secs:30 };
+function openSongForm(songIdx) {
+  const s = (typeof songIdx === 'number' ? songsCache[songIdx] : null)
+    || { title:'', artist:'', cover_emoji:'🎵', duration_secs:30 };
   document.getElementById('modal-content').innerHTML = `
-    <h3>${song ? 'Edit' : 'New'} Song</h3>
+    <h3>${typeof songIdx === 'number' ? 'Edit' : 'New'} Song</h3>
     <div class="sv-form-group"><label>Title</label><input class="sv-input" id="sf-title" value="${s.title}"></div>
     <div class="sv-form-group"><label>Artist</label><input class="sv-input" id="sf-artist" value="${s.artist}"></div>
     <div class="sv-form-row">
@@ -691,7 +679,6 @@ async function runRoi(dryRun) {
 async function loadSettings() {
   try {
     const s = await api('/admin/settings');
-    document.getElementById('setting-mode').value = (s.platform_mode || 'sandbox');
     const pm = { card: true, bank_transfer: true, btc: true, stablecoin: true, ...(s.payment_methods || {}) };
     document.getElementById('pm-card').checked = !!pm.card;
     document.getElementById('pm-bank_transfer').checked = !!pm.bank_transfer;
@@ -700,21 +687,6 @@ async function loadSettings() {
     const wallets = { btc: '', stablecoin: '', ...(s.crypto_wallets || {}) };
     document.getElementById('wallet-btc').value = wallets.btc || '';
     document.getElementById('wallet-stablecoin').value = wallets.stablecoin || '';
-    const smtp = { host: '', port: 587, secure: false, username: '', password: '', fromName: 'Beatcash NG', fromEmail: '', ...(s.smtp_settings || {}) };
-    document.getElementById('smtp-host').value = smtp.host || '';
-    document.getElementById('smtp-port').value = smtp.port || 587;
-    document.getElementById('smtp-username').value = smtp.username || '';
-    document.getElementById('smtp-password').value = ''; // never prefill — see backend note on masking
-    document.getElementById('smtp-password').placeholder = smtp.hasPassword ? '(leave blank to keep current password)' : '(leave blank if not needed)';
-    document.getElementById('smtp-from-name').value = smtp.fromName || '';
-    document.getElementById('smtp-from-email').value = smtp.fromEmail || '';
-    document.getElementById('smtp-secure').checked = !!smtp.secure;
-  } catch (err) { toast(err.message, 'error'); }
-}
-async function saveSettings() {
-  try {
-    await api('/admin/settings/platform_mode', { method:'PUT', body:{ value: document.getElementById('setting-mode').value } });
-    toast('Settings saved', 'success');
   } catch (err) { toast(err.message, 'error'); }
 }
 async function savePaymentMethods() {
@@ -739,29 +711,6 @@ async function saveCryptoWallets() {
     toast('Wallet addresses updated', 'success');
   } catch (err) { toast(err.message, 'error'); }
 }
-async function saveSmtpSettings() {
-  const value = {
-    host: document.getElementById('smtp-host').value.trim(),
-    port: Number(document.getElementById('smtp-port').value) || 587,
-    secure: document.getElementById('smtp-secure').checked,
-    username: document.getElementById('smtp-username').value.trim(),
-    password: document.getElementById('smtp-password').value,
-    fromName: document.getElementById('smtp-from-name').value.trim(),
-    fromEmail: document.getElementById('smtp-from-email').value.trim(),
-  };
-  try {
-    await api('/admin/settings/smtp_settings', { method:'PUT', body:{ value } });
-    toast('Email settings saved', 'success');
-    loadSettings();
-  } catch (err) { toast(err.message, 'error'); }
-}
-async function sendTestEmail() {
-  try {
-    await api('/admin/settings/smtp-test', { method:'POST' });
-    toast('Test email sent — check your inbox', 'success');
-  } catch (err) { toast(err.message, 'error'); }
-}
-
 async function loadAudit() {
   try {
     const rows = await api('/admin/audit-logs');
@@ -771,7 +720,103 @@ async function loadAudit() {
   } catch (err) { toast(err.message, 'error'); }
 }
 
+// ── MAILBOX (built-in webmail) ──
+let mailBox = 'inbox';
+let mailUsersCache = [];
+
+document.querySelectorAll('.sv-tab[data-mbox]').forEach(t => t.addEventListener('click', () => {
+  mailBox = t.dataset.mbox;
+  document.querySelectorAll('.sv-tab[data-mbox]').forEach(x => x.classList.toggle('active', x.dataset.mbox === mailBox));
+  loadMailbox(mailBox);
+}));
+
+async function refreshMailBadge() {
+  try {
+    const { unread } = await api('/admin/mail/unread-count');
+    setBadge('badge-mail', unread);
+  } catch (err) { /* non-fatal */ }
+}
+
+const mailTypeBadge = t => ({ notification: '<span class="sv-badge muted">notification</span>', message: '<span class="sv-badge info">message</span>', contact: '<span class="sv-badge warning">contact</span>' }[t] || '');
+
+async function loadMailbox(box) {
+  try {
+    const rows = await api(`/admin/mail?box=${box}`);
+    document.getElementById('mail-party-col').textContent = box === 'sent' ? 'To' : 'From';
+    document.getElementById('mail-body').innerHTML = rows.map(m => {
+      const partyName = box === 'sent' ? (m.recipient_name || '—') : m.sender_name;
+      const partyEmail = box === 'sent' ? m.recipient_email : m.sender_email;
+      const unread = box === 'inbox' && !m.is_read;
+      return `
+      <tr class="clickable" onclick="openMailMessage('${m.id}')">
+        <td>${esc(partyName)}${partyEmail ? `<br><span class="text-muted" style="font-size:0.78rem">${esc(partyEmail)}</span>` : ''}</td>
+        <td>${unread ? '<b style="color:var(--gold)">●</b> <b>' : ''}${esc(m.subject)}${unread ? '</b>' : ''}<br><span class="text-muted" style="font-size:0.78rem">${esc(m.preview || '')}</span></td>
+        <td>${mailTypeBadge(m.category)}</td>
+        <td>${fmtDate(m.created_at)}</td>
+        <td>${unread ? '<span class="sv-badge gold">new</span>' : ''}</td>
+      </tr>`;
+    }).join('')
+      || `<tr><td colspan="5" class="text-muted">No mail in ${box}</td></tr>`;
+    refreshMailBadge();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function openMailMessage(id) {
+  try {
+    const m = await api(`/admin/mail/${id}`);
+    const canReply = mailBox === 'inbox' && m.sender_id && m.category !== 'contact';
+    document.getElementById('modal-content').innerHTML = `
+      <h3>${esc(m.subject)}</h3>
+      <div class="sv-modal-sub">From ${esc(m.sender_name)}${m.sender_email ? ` &lt;${esc(m.sender_email)}&gt;` : ''} · ${fmtDate(m.created_at)}</div>
+      <div style="white-space:pre-wrap;line-height:1.6;margin:1rem 0">${esc(m.body)}</div>
+      <div class="sv-modal-actions">
+        <button class="sv-btn sv-btn-outline flex-1" onclick="closeModal()">Close</button>
+        ${canReply ? `<button class="sv-btn sv-btn-primary flex-1" onclick="openCompose('${m.sender_id}', '', 'Re: ${esc(m.subject).replace(/^Re:\s*/i, '')}')">↩ Reply</button>` : ''}
+      </div>`;
+    document.getElementById('modal-bg').classList.add('open');
+    if (mailBox === 'inbox') loadMailbox(mailBox);
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function openCompose(toId, toName, subject) {
+  if (!mailUsersCache.length) {
+    try { mailUsersCache = await api('/admin/users?limit=500'); } catch (err) { /* ignore */ }
+  }
+  const prefill = toId || '';
+  document.getElementById('modal-content').innerHTML = `
+    <h3>Compose Message</h3>
+    <div class="sv-modal-sub">Sent via Beatcash webmail — delivered instantly to the user's inbox.</div>
+    <div class="sv-form-group"><label>To</label>
+      <select class="sv-select" id="cm-to">
+        <option value="">— choose a user —</option>
+        ${mailUsersCache.map(u => `<option value="${u.id}" ${u.id === prefill ? 'selected' : ''}>${esc(u.full_name)} (${esc(u.email)})</option>`).join('')}
+      </select>
+    </div>
+    <div class="sv-form-group"><label>Subject</label><input class="sv-input" id="cm-subject" value="${subject || ''}"></div>
+    <div class="sv-form-group"><label>Message</label><textarea class="sv-textarea" id="cm-body" rows="6"></textarea></div>
+    <div class="sv-modal-actions">
+      <button class="sv-btn sv-btn-outline flex-1" onclick="closeModal()">Cancel</button>
+      <button class="sv-btn sv-btn-primary flex-1" onclick="sendAdminMail()">Send</button>
+    </div>`;
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+async function sendAdminMail() {
+  const userId = document.getElementById('cm-to').value;
+  const subject = document.getElementById('cm-subject').value.trim();
+  const body = document.getElementById('cm-body').value.trim();
+  if (!userId || !subject || !body) return toast('Recipient, subject and message are required', 'error');
+  try {
+    await api('/admin/mail', { method: 'POST', body: { userId, subject, body } });
+    toast('Message sent', 'success');
+    closeModal();
+    if (mailBox === 'sent') loadMailbox('sent');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
 initShell();
+refreshMailBadge();
+setInterval(refreshMailBadge, 30000);
 showView('overview');
 </script>
 </body>

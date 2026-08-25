@@ -1,5 +1,6 @@
 const { query, withTransaction } = require('../config/db');
 const { ok, fail, addWeeks } = require('../utils/helpers');
+const mail = require('../utils/mailer');
 
 class AppError extends Error {
   constructor(message, status = 422) {
@@ -22,12 +23,14 @@ async function createInvestment(userId, { planId, amount }) {
   if (amt < Number(plan.min_amount)) throw new AppError(`Minimum for ${plan.name} is ₦${plan.min_amount}`);
   if (plan.max_amount && amt > Number(plan.max_amount)) throw new AppError(`Maximum for ${plan.name} is ₦${plan.max_amount}`);
 
-  const walletRes = await query('SELECT * FROM wallets WHERE user_id = $1 FOR UPDATE', [userId]);
-  const wallet = walletRes.rows[0];
-  if (!wallet) throw new AppError('User wallet not found', 404);
-  if (Number(wallet.balance) < amt) throw new AppError('Insufficient wallet balance. Please deposit first.');
-
   return withTransaction(async (client) => {
+    // Lock and check the balance inside the transaction — otherwise two
+    // concurrent invests could both pass the check and overdraw the wallet.
+    const walletRes = await client.query('SELECT * FROM wallets WHERE user_id = $1 FOR UPDATE', [userId]);
+    const wallet = walletRes.rows[0];
+    if (!wallet) throw new AppError('User wallet not found', 404);
+    if (Number(wallet.balance) < amt) throw new AppError('Insufficient wallet balance. Please deposit first.');
+
     await client.query('UPDATE wallets SET balance = balance - $1, updated_at = now() WHERE user_id = $2', [amt, userId]);
 
     const nextPayout = addWeeks(new Date(), 1);
@@ -43,13 +46,22 @@ async function createInvestment(userId, { planId, amount }) {
       [userId, amt, `INV-${rows[0].id.slice(0, 8).toUpperCase()}`]
     );
 
-    return rows[0];
+    return { ...rows[0], plan_name: plan.name };
   });
 }
 
 exports.invest = async (req, res) => {
   try {
     const investment = await createInvestment(req.user.id, req.body);
+    mail.notifyUser(
+      req.user.id,
+      `Investment activated — ${investment.plan_name}`,
+      `Hi ${req.user.full_name},\n\nYour investment of ${mail.fmtNaira(investment.amount)} in the ${investment.plan_name} plan is now active.\nWeekly ROI: ${Number(investment.weekly_roi_pct)}%\nNext payout: ${investment.next_payout_date}\n\nRemember to complete your daily music tasks to stay eligible for each weekly payout.`
+    );
+    mail.notifyAdmins(
+      `New investment — ${mail.fmtNaira(investment.amount)}`,
+      `${req.user.full_name} (${req.user.email}) invested ${mail.fmtNaira(investment.amount)} in the ${investment.plan_name} plan.`
+    );
     return ok(res, investment, 'Investment created. Weekly ROI begins next payout cycle.', 201);
   } catch (err) {
     if (err instanceof AppError) return fail(res, err.message, err.status);
@@ -62,6 +74,11 @@ exports.invest = async (req, res) => {
 exports.adminInvestForUser = async (req, res) => {
   try {
     const investment = await createInvestment(req.params.id, req.body);
+    mail.notifyUser(
+      req.params.id,
+      `Investment activated — ${investment.plan_name}`,
+      `Hi,\n\nAn investment of ${mail.fmtNaira(investment.amount)} in the ${investment.plan_name} plan has been activated on your account by the admin team.\nWeekly ROI: ${Number(investment.weekly_roi_pct)}%\nNext payout: ${investment.next_payout_date}`
+    );
     return ok(res, investment, 'Investment created on behalf of user.', 201);
   } catch (err) {
     if (err instanceof AppError) return fail(res, err.message, err.status);

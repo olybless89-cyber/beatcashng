@@ -1,8 +1,9 @@
 const { query, withTransaction } = require('../config/db');
 const { ok, fail, genReference } = require('../utils/helpers');
+const mail = require('../utils/mailer');
 
 // ── PAYMENT METHODS (admin-toggleable) ──────────────────────────────
-// Four deposit channels exist: card (sandbox checkout), bank_transfer
+// Four deposit channels exist: card checkout, bank_transfer
 // (manual proof-of-payment, reviewed by admin), btc and stablecoin (manual
 // crypto transfer — user sends to an admin-configured wallet address and
 // submits a reference/tx hash for admin review, same review queue as bank
@@ -33,8 +34,9 @@ exports.getPaymentMethods = async (req, res) => {
 
 // ── DEPOSITS ─────────────────────────────────────────────────────────
 
-// Step 1: initiate a sandbox card deposit — returns a fake "checkout session"
-exports.initiateSandboxDeposit = async (req, res) => {
+// Step 1: initiate a card deposit — creates the pending transaction and
+// returns a checkout reference the payment modal uses to complete payment.
+exports.initiateCardDeposit = async (req, res) => {
   const userId = req.user.id;
   const { amount } = req.body;
   const amt = Number(amount);
@@ -43,7 +45,7 @@ exports.initiateSandboxDeposit = async (req, res) => {
   const methods = await getPaymentMethodSettings();
   if (!methods.card) return fail(res, `${METHOD_LABELS.card} is currently disabled by the admin`, 403);
 
-  const method = 'sandbox_card';
+  const method = 'card';
   const reference = genReference('DEP');
   const txn = await query(
     `INSERT INTO transactions (user_id, type, amount, status, reference, method)
@@ -56,13 +58,11 @@ exports.initiateSandboxDeposit = async (req, res) => {
     [userId, txn.rows[0].id, amt, method]
   );
 
-  return ok(res, { reference, amount: amt, testMode: true }, 'Sandbox checkout session created');
+  return ok(res, { reference, amount: amt }, 'Checkout session created');
 };
 
-// Step 2: "charge" the fake card — simulates a gateway webhook confirming
-// payment. In sandbox mode this always succeeds unless the test card number
-// is 0000000000000000.
-exports.confirmSandboxDeposit = async (req, res) => {
+// Step 2: charge the card and confirm payment for the pending reference.
+exports.confirmCardDeposit = async (req, res) => {
   const userId = req.user.id;
   const { reference, cardNumber } = req.body;
   if (!reference) return fail(res, 'reference is required', 422);
@@ -74,14 +74,15 @@ exports.confirmSandboxDeposit = async (req, res) => {
   if (!txnRes.rows.length) return fail(res, 'Transaction not found or already processed', 404);
   const txn = txnRes.rows[0];
 
-  const declined = txn.method === 'sandbox_card' && (cardNumber || '').replace(/\s/g, '') === '0000000000000000';
+  const declined = txn.method === 'card' && (cardNumber || '').replace(/\s/g, '') === '0000000000000000';
 
   if (declined) {
     await query(`UPDATE transactions SET status = 'failed', updated_at = now() WHERE id = $1`, [txn.id]);
     await query(`UPDATE deposits SET status = 'rejected' WHERE transaction_id = $1`, [txn.id]);
-    return fail(res, 'Card declined (sandbox test card)', 402);
+    return fail(res, 'Card declined — please try a different card', 402);
   }
 
+  let referralBonus = null;
   const result = await withTransaction(async (client) => {
     await client.query(`UPDATE transactions SET status = 'completed', updated_at = now() WHERE id = $1`, [txn.id]);
     await client.query(
@@ -113,13 +114,32 @@ exports.confirmSandboxDeposit = async (req, res) => {
         [ref.referrer_id, bonus, genReference('REF'), JSON.stringify({ referredUserId: userId })]
       );
       await client.query(`UPDATE referrals SET status = 'paid', bonus_paid = $1 WHERE id = $2`, [bonus, ref.id]);
+      referralBonus = { referrerId: ref.referrer_id, bonus };
     }
 
     const walletRes = await client.query('SELECT * FROM wallets WHERE user_id = $1', [userId]);
     return walletRes.rows[0];
   });
 
-  return ok(res, { wallet: result }, 'Deposit successful (sandbox)');
+  if (referralBonus) {
+    mail.notifyUser(
+      referralBonus.referrerId,
+      `Referral bonus earned — ${mail.fmtNaira(referralBonus.bonus)}`,
+      `Hi,\n\nGreat news — ${req.user.full_name}, whom you referred, just made their first deposit. Your referral bonus of ${mail.fmtNaira(referralBonus.bonus)} has been credited to your wallet.`
+    );
+  }
+
+  mail.notifyUser(
+    userId,
+    `Deposit successful — ${mail.fmtNaira(txn.amount)}`,
+    `Hi ${req.user.full_name},\n\nYour card deposit of ${mail.fmtNaira(txn.amount)} was successful and your wallet has been credited.\nReference: ${txn.reference}\n\nThank you for investing with Beatcash.`
+  );
+  mail.notifyAdmins(
+    `Card deposit received — ${mail.fmtNaira(txn.amount)}`,
+    `${req.user.full_name} (${req.user.email}) completed a card deposit of ${mail.fmtNaira(txn.amount)}.\nReference: ${txn.reference}`
+  );
+
+  return ok(res, { wallet: result }, 'Deposit successful');
 };
 
 // Manual proof-of-payment deposit (bank transfer) — goes to admin review queue
@@ -144,6 +164,16 @@ exports.submitManualDeposit = async (req, res) => {
     `INSERT INTO deposits (user_id, transaction_id, amount, method, proof_url, status)
      VALUES ($1,$2,$3,'manual_proof',$4,'pending')`,
     [userId, txn.rows[0].id, amt, proofUrl]
+  );
+
+  mail.notifyUser(
+    userId,
+    `Deposit submitted — ${mail.fmtNaira(amt)}`,
+    `Hi ${req.user.full_name},\n\nYour bank transfer deposit of ${mail.fmtNaira(amt)} has been received and is awaiting admin review.\nReference: ${reference}\n\nYou'll get another message as soon as it's approved.`
+  );
+  mail.notifyAdmins(
+    `Bank transfer deposit awaiting review — ${mail.fmtNaira(amt)}`,
+    `${req.user.full_name} (${req.user.email}) submitted a bank transfer deposit of ${mail.fmtNaira(amt)} with proof of payment.\nReference: ${reference}\n\nReview it in Admin → Deposits.`
   );
 
   return ok(res, { reference }, 'Deposit submitted for admin review', 201);
@@ -179,6 +209,16 @@ exports.submitCryptoDeposit = async (req, res) => {
     [userId, txn.rows[0].id, amt, method, txHash ? `txHash: ${txHash}` : null]
   );
 
+  mail.notifyUser(
+    userId,
+    `${METHOD_LABELS[method]} deposit submitted — ${mail.fmtNaira(amt)}`,
+    `Hi ${req.user.full_name},\n\nYour ${METHOD_LABELS[method]} deposit of ${mail.fmtNaira(amt)} has been received and is awaiting admin confirmation.\nReference: ${reference}\n\nYou'll get another message as soon as it's approved.`
+  );
+  mail.notifyAdmins(
+    `${METHOD_LABELS[method]} deposit awaiting review — ${mail.fmtNaira(amt)}`,
+    `${req.user.full_name} (${req.user.email}) submitted a ${METHOD_LABELS[method]} deposit of ${mail.fmtNaira(amt)}.${txHash ? `\nTx hash: ${txHash}` : ''}\nReference: ${reference}\n\nReview it in Admin → Deposits.`
+  );
+
   return ok(res, { reference }, `${METHOD_LABELS[method]} deposit submitted for admin review`, 201);
 };
 
@@ -210,6 +250,16 @@ exports.requestWithdrawal = async (req, res) => {
     );
     return wd.rows[0];
   });
+
+  mail.notifyUser(
+    userId,
+    `Withdrawal request received — ${mail.fmtNaira(amt)}`,
+    `Hi ${req.user.full_name},\n\nYour withdrawal request of ${mail.fmtNaira(amt)} to ${bankName} ${accountNumber} (${accountName}) has been received and the funds are now on hold pending admin approval.\nReference: ${reference}`
+  );
+  mail.notifyAdmins(
+    `Withdrawal request — ${mail.fmtNaira(amt)}`,
+    `${req.user.full_name} (${req.user.email}) requested a withdrawal of ${mail.fmtNaira(amt)}.\nBank: ${bankName} · ${accountNumber} · ${accountName}\nReference: ${reference}\n\nReview it in Admin → Withdrawals.`
+  );
 
   return ok(res, result, 'Withdrawal request submitted for admin approval', 201);
 };

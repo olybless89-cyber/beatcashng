@@ -4,7 +4,7 @@ const { pool, query } = require('../src/config/db');
 const { genReferralCode } = require('../src/utils/helpers');
 
 async function seed() {
-  console.log('Seeding Beatcash sandbox data...');
+  console.log('Seeding Beatcash data...');
 
   // ── Admin user ──
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@beatcash.ng').toLowerCase();
@@ -21,22 +21,6 @@ async function seed() {
     console.log(`✔ Admin created: ${adminEmail} / ${adminPass}`);
   } else {
     console.log('• Admin already exists, skipping.');
-  }
-
-  // ── Demo user ──
-  const demoEmail = 'demo@beatcash.ng';
-  const existingDemo = await query('SELECT id FROM users WHERE email = $1', [demoEmail]);
-  if (!existingDemo.rows.length) {
-    const hash = await bcrypt.hash('Demo1234!', 10);
-    const { rows } = await query(
-      `INSERT INTO users (full_name, email, password_hash, role, referral_code, status, email_verified)
-       VALUES ($1,$2,$3,'user',$4,'active', true) RETURNING id`,
-      ['Demo Investor', demoEmail, hash, genReferralCode()]
-    );
-    await query('INSERT INTO wallets (user_id) VALUES ($1)', [rows[0].id]);
-    console.log(`✔ Demo user created: ${demoEmail} / Demo1234!`);
-  } else {
-    console.log('• Demo user already exists, skipping.');
   }
 
   // ── Plans (mirrors the landing page: Starter / Growth / Elite) ──
@@ -73,20 +57,11 @@ async function seed() {
 
   // ── Settings ──
   await query(
-    `INSERT INTO settings (key, value) VALUES ('platform_mode', '"sandbox"')
-     ON CONFLICT (key) DO NOTHING`
-  );
-  await query(
     `INSERT INTO settings (key, value) VALUES ('payment_methods', '{"card":true,"bank_transfer":true,"btc":true,"stablecoin":true}')
      ON CONFLICT (key) DO NOTHING`
   );
   await query(
     `INSERT INTO settings (key, value) VALUES ('crypto_wallets', '{"btc":"","stablecoin":""}')
-     ON CONFLICT (key) DO NOTHING`
-  );
-  await query(
-    `INSERT INTO settings (key, value) VALUES ('smtp_settings',
-       '{"host":"","port":587,"secure":false,"username":"","password":"","fromName":"Beatcash NG","fromEmail":""}')
      ON CONFLICT (key) DO NOTHING`
   );
 

@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { query, withTransaction } = require('../config/db');
 const { genReferralCode, ok, fail } = require('../utils/helpers');
-const { sendMailBestEffort } = require('../utils/mailer');
+const mail = require('../utils/mailer');
 
 function signToken(user) {
   return jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, {
@@ -58,14 +58,17 @@ exports.register = async (req, res) => {
 
     const token = signToken(user);
 
-    // Best-effort welcome email — never blocks or fails registration if SMTP
-    // isn't configured yet (Admin → Settings → Email) or the send fails.
-    sendMailBestEffort({
-      to: user.email,
-      subject: 'Welcome to Beatcash NG',
-      html: `<p>Hi ${user.full_name},</p><p>Your Beatcash NG account is ready. Your referral code is <b>${user.referral_code}</b>.</p>`,
-      text: `Hi ${user.full_name}, your Beatcash NG account is ready. Your referral code is ${user.referral_code}.`,
-    });
+    // Welcome message in the user's built-in mailbox, plus a heads-up to
+    // the admin team — best-effort, never blocks registration.
+    mail.notifyUser(
+      user.id,
+      'Welcome to Beatcash NG 🎵',
+      `Hi ${user.full_name},\n\nWelcome to Beatcash — your account is ready.\n\nHere's how to get started:\n1. Fund your wallet from the Wallet page (card, bank transfer or crypto).\n2. Pick an investment plan that fits your budget.\n3. Complete your daily music tasks to stay eligible for weekly ROI.\n\nYour personal referral code is ${user.referral_code} — share it and earn a commission on every referred investor's first deposit.\n\nHappy earning!\nThe Beatcash Team`
+    );
+    mail.notifyAdmins(
+      `New registration: ${user.full_name}`,
+      `A new user just registered.\n\nName: ${user.full_name}\nEmail: ${user.email}\nReferral code: ${user.referral_code}`
+    );
 
     return ok(res, { token, user }, 'Registration successful', 201);
   } catch (err) {

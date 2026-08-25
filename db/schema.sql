@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   amount        NUMERIC(16,2) NOT NULL,
   status        VARCHAR(20) NOT NULL DEFAULT 'pending', -- 'pending'|'completed'|'failed'|'rejected'
   reference     VARCHAR(80) UNIQUE,
-  method        VARCHAR(30),           -- 'sandbox_card'|'bank_transfer'|'manual_proof'|'wallet'
+  method        VARCHAR(30),           -- 'card'|'bank_transfer'|'manual_proof'|'btc'|'stablecoin'|'wallet'|'admin'
   meta          JSONB DEFAULT '{}',
   admin_note    TEXT,
   processed_by  UUID REFERENCES users(id),
@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS deposits (
   user_id         UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   transaction_id  UUID REFERENCES transactions(id),
   amount          NUMERIC(16,2) NOT NULL,
-  method          VARCHAR(30) NOT NULL, -- 'sandbox_card'|'bank_transfer'|'manual_proof'
+  method          VARCHAR(30) NOT NULL, -- 'card'|'manual_proof'|'btc'|'stablecoin'
   proof_url       TEXT,
   status          VARCHAR(20) NOT NULL DEFAULT 'pending', -- 'pending'|'approved'|'rejected'
   reviewed_by     UUID REFERENCES users(id),
@@ -153,6 +153,23 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- ── MAIL (built-in webmail — no external email provider) ────────────
+-- Every platform activity drops a message here: users see theirs in
+-- Dashboard → Messages, admins see everything addressed to them in
+-- Admin → Mailbox, and admins can compose/reply from the same place.
+CREATE TABLE IF NOT EXISTS mail_messages (
+  id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sender_id       UUID REFERENCES users(id) ON DELETE SET NULL, -- null = system / guest
+  sender_name     VARCHAR(120) NOT NULL DEFAULT 'Beatcash NG',
+  sender_email    VARCHAR(160),                -- set for guest contact-form mail
+  recipient_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  subject         VARCHAR(200) NOT NULL,
+  body            TEXT NOT NULL,
+  category        VARCHAR(30) NOT NULL DEFAULT 'message', -- 'notification'|'message'|'contact'
+  is_read         BOOLEAN NOT NULL DEFAULT false,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- ── PLATFORM SETTINGS (admin-editable) ──────────────────────────────
 CREATE TABLE IF NOT EXISTS settings (
   key         VARCHAR(60) PRIMARY KEY,
@@ -178,3 +195,4 @@ CREATE INDEX IF NOT EXISTS idx_investments_status_payout ON investments(status, 
 CREATE INDEX IF NOT EXISTS idx_listens_user_date ON listens(user_id, listen_date);
 CREATE INDEX IF NOT EXISTS idx_deposits_status ON deposits(status);
 CREATE INDEX IF NOT EXISTS idx_withdrawals_status ON withdrawals(status);
+CREATE INDEX IF NOT EXISTS idx_mail_recipient ON mail_messages(recipient_id, is_read, created_at);

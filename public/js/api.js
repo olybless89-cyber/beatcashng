@@ -1,5 +1,10 @@
-/* Beatcash — shared API client (sandbox build) */
+/* Beatcash — shared API client */
 const API_BASE = '/api';
+
+// Escape user-supplied text before injecting it into innerHTML.
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 const Auth = {
   getToken: () => localStorage.getItem('bc_token'),

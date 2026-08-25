@@ -1,7 +1,7 @@
 const { query, withTransaction } = require('../config/db');
 const { ok, fail, genReference } = require('../utils/helpers');
 const { runWeeklyROI } = require('../jobs/roiEngine');
-const mailer = require('../utils/mailer');
+const mail = require('../utils/mailer');
 
 async function logAction(adminId, action, targetType, targetId, meta = {}) {
   await query(
@@ -101,6 +101,11 @@ exports.adjustWallet = async (req, res) => {
     );
   });
   await logAction(req.user.id, 'wallet_adjustment', 'user', id, { amount: amt, reason });
+  mail.notifyUser(
+    id,
+    `Wallet ${amt >= 0 ? 'credit' : 'debit'} of ${mail.fmtNaira(Math.abs(amt))}`,
+    `Hi,\n\nYour Beatcash wallet has been ${amt >= 0 ? 'credited' : 'debited'} with ${mail.fmtNaira(Math.abs(amt))} by the admin team.\nReason: ${reason || 'Manual adjustment'}\n\nIf you did not expect this, reply to this message or contact support.`
+  );
   return ok(res, null, 'Wallet adjusted');
 };
 
@@ -124,6 +129,7 @@ exports.reviewDeposit = async (req, res) => {
   if (!depRes.rows.length) return fail(res, 'Pending deposit not found', 404);
   const dep = depRes.rows[0];
 
+  let referralBonus = null;
   await withTransaction(async (client) => {
     if (action === 'approve') {
       await client.query(`UPDATE deposits SET status = 'approved', reviewed_by = $1, reviewed_at = now() WHERE id = $2`, [req.user.id, id]);
@@ -142,6 +148,7 @@ exports.reviewDeposit = async (req, res) => {
           [ref.referrer_id, bonus, `REF-${Date.now()}`]
         );
         await client.query(`UPDATE referrals SET status = 'paid', bonus_paid = $1 WHERE id = $2`, [bonus, ref.id]);
+        referralBonus = { referrerId: ref.referrer_id, bonus };
       }
     } else {
       await client.query(`UPDATE deposits SET status = 'rejected', reviewed_by = $1, reviewed_at = now() WHERE id = $2`, [req.user.id, id]);
@@ -150,6 +157,20 @@ exports.reviewDeposit = async (req, res) => {
   });
 
   await logAction(req.user.id, `deposit_${action}`, 'deposit', id, { note });
+  if (referralBonus) {
+    mail.notifyUser(
+      referralBonus.referrerId,
+      `Referral bonus earned — ${mail.fmtNaira(referralBonus.bonus)}`,
+      `Hi,\n\nGreat news — a user you referred just had their first deposit approved. Your referral bonus of ${mail.fmtNaira(referralBonus.bonus)} has been credited to your wallet.`
+    );
+  }
+  mail.notifyUser(
+    dep.user_id,
+    `Deposit ${action === 'approve' ? 'approved' : 'rejected'} — ${mail.fmtNaira(dep.amount)}`,
+    action === 'approve'
+      ? `Hi,\n\nYour deposit of ${mail.fmtNaira(dep.amount)} has been approved and your wallet has been credited.\n\nThank you for investing with Beatcash.`
+      : `Hi,\n\nUnfortunately your deposit of ${mail.fmtNaira(dep.amount)} was rejected.${note ? `\nReason: ${note}` : ''}\n\nReply to this message or contact support if you believe this is a mistake.`
+  );
   return ok(res, null, `Deposit ${action}d`);
 };
 
@@ -189,7 +210,19 @@ exports.reviewWithdrawal = async (req, res) => {
   });
 
   await logAction(req.user.id, `withdrawal_${action}`, 'withdrawal', id, { note });
-  return ok(res, null, `Withdrawal marked ${action}`);
+
+  const wdSubjects = {
+    approve: `Withdrawal approved — ${mail.fmtNaira(wd.amount)}`,
+    reject: `Withdrawal rejected — ${mail.fmtNaira(wd.amount)}`,
+    paid: `Withdrawal paid — ${mail.fmtNaira(wd.amount)}`,
+  };
+  const wdBodies = {
+    approve: `Hi,\n\nYour withdrawal request of ${mail.fmtNaira(wd.amount)} has been approved and is being processed for payout.${note ? `\nNote: ${note}` : ''}`,
+    reject: `Hi,\n\nYour withdrawal request of ${mail.fmtNaira(wd.amount)} was rejected and the funds have been returned to your wallet.${note ? `\nReason: ${note}` : ''}`,
+    paid: `Hi,\n\nYour withdrawal of ${mail.fmtNaira(wd.amount)} has been paid out to ${wd.bank_name} ${wd.account_number} (${wd.account_name}).\n\nThank you for investing with Beatcash.`,
+  };
+  mail.notifyUser(wd.user_id, wdSubjects[action], wdBodies[action]);
+  return ok(res, null, { approve: 'Withdrawal approved', reject: 'Withdrawal rejected', paid: 'Withdrawal marked as paid' }[action]);
 };
 
 // ── ROI ENGINE (manual trigger, normally cron-driven) ───────────────
@@ -205,26 +238,12 @@ exports.getSettings = async (req, res) => {
   const { rows } = await query('SELECT * FROM settings');
   const map = {};
   rows.forEach((r) => { map[r.key] = r.value; });
-  // Never send the stored SMTP password back to the browser — the admin UI
-  // shows a masked placeholder and only sends a new password when the admin
-  // actually types one in.
-  if (map.smtp_settings) {
-    map.smtp_settings = { ...map.smtp_settings, password: map.smtp_settings.password ? '••••••••' : '', hasPassword: !!map.smtp_settings.password };
-  }
   return ok(res, map);
 };
 
 exports.updateSetting = async (req, res) => {
   const { key } = req.params;
-  let { value } = req.body;
-
-  // If saving SMTP settings and the admin left the password field blank
-  // (didn't type a new one), keep the previously stored password instead of
-  // wiping it out — the UI never prefills the real password back in.
-  if (key === 'smtp_settings' && value && (!value.password || value.password === '••••••••')) {
-    const existing = await mailer.getSmtpSettings();
-    value = { ...value, password: existing.password };
-  }
+  const { value } = req.body;
 
   await query(
     `INSERT INTO settings (key, value, updated_at) VALUES ($1,$2, now())
@@ -232,26 +251,8 @@ exports.updateSetting = async (req, res) => {
     [key, JSON.stringify(value)]
   );
 
-  // Don't write the plaintext SMTP password into the audit log forever.
-  const auditValue = (key === 'smtp_settings' && value) ? { ...value, password: value.password ? '(set)' : '' } : value;
-  await logAction(req.user.id, 'update_setting', 'setting', null, { key, value: auditValue });
+  await logAction(req.user.id, 'update_setting', 'setting', null, { key, value });
   return ok(res, null, 'Setting updated');
-};
-
-// ── EMAIL (SMTP) ─────────────────────────────────────────────────────
-exports.sendTestEmail = async (req, res) => {
-  try {
-    await mailer.sendMail({
-      to: req.user.email,
-      subject: 'Beatcash NG — SMTP test email',
-      html: `<p>This is a test email from your Beatcash NG admin panel. If you're reading this, your SMTP settings are working.</p>`,
-      text: 'This is a test email from your Beatcash NG admin panel. If you\'re reading this, your SMTP settings are working.',
-    });
-    await logAction(req.user.id, 'smtp_test_email', 'setting', null, { to: req.user.email });
-    return ok(res, null, `Test email sent to ${req.user.email}`);
-  } catch (err) {
-    return fail(res, err.message || 'Failed to send test email', 422);
-  }
 };
 
 exports.auditLogs = async (req, res) => {
@@ -314,6 +315,11 @@ exports.adminDepositForUser = async (req, res) => {
   }
 
   await logAction(req.user.id, 'admin_deposit_for_user', 'user', userId, { amount: amt, note, reference });
+  mail.notifyUser(
+    userId,
+    `Deposit credited — ${mail.fmtNaira(amt)}`,
+    `Hi,\n\nA deposit of ${mail.fmtNaira(amt)} has been credited to your wallet by the admin team.\nReference: ${reference}${note ? `\nNote: ${note}` : ''}`
+  );
   return ok(res, { reference }, 'Deposit credited to user', 201);
 };
 
@@ -351,5 +357,10 @@ exports.adminWithdrawForUser = async (req, res) => {
   }
 
   await logAction(req.user.id, 'admin_withdraw_for_user', 'user', userId, { amount: amt, note, reference });
+  mail.notifyUser(
+    userId,
+    `Withdrawal processed — ${mail.fmtNaira(amt)}`,
+    `Hi,\n\nA withdrawal of ${mail.fmtNaira(amt)} has been processed from your wallet by the admin team.\nReference: ${reference}${note ? `\nNote: ${note}` : ''}`
+  );
   return ok(res, { reference }, 'Withdrawal processed for user', 201);
 };

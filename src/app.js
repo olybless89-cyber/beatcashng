@@ -28,7 +28,7 @@ app.use('/api/auth', authLimiter);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-app.get('/api/health', (req, res) => res.json({ ok: true, mode: process.env.PAYMENT_MODE || 'sandbox' }));
+app.get('/api/health', (req, res) => res.json({ ok: true, mode: process.env.PAYMENT_MODE || 'live' }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/user', userRoutes);
