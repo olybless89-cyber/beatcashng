@@ -68,6 +68,11 @@ async function seed() {
          updated_at = now()
      WHERE key = 'payment_methods' AND value ? 'sandbox_card'`
   );
+  // Retire leftovers from the pre-launch build: the well-known seeded demo
+  // account and the removed SMTP / platform-mode settings.
+  await query(`DELETE FROM settings WHERE key IN ('smtp_settings', 'platform_mode')`);
+  const demo = await query(`DELETE FROM users WHERE email = 'demo@beatcash.ng' RETURNING id`);
+  if (demo.rows.length) console.log('• Removed legacy demo account (demo@beatcash.ng).');
   await query(
     `INSERT INTO settings (key, value) VALUES ('crypto_wallets', '{"btc":"","stablecoin":""}')
      ON CONFLICT (key) DO NOTHING`
