@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beatcash — Invest in Music, Earn in Naira</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="sv-announce warning">⚠ Sandbox environment — no real money moves on this build. All payments are simulated for testing.</div>
+
+<nav class="lp-nav">
+  <div class="sv-logo"><a href="/index.html" style="display:flex;align-items:center;gap:0.5rem;text-decoration:none"><svg style="height:44px;width:auto;display:block" viewBox="0 0 210 52" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="26" cy="26" r="23" fill="#1A140E" stroke="#CAA236" stroke-width="1.5"/>
+  <circle cx="26" cy="26" r="18" fill="none" stroke="#CAA236" stroke-width="0.5" opacity="0.3"/>
+  <line x1="17" y1="10" x2="17" y2="42" stroke="#CAA236" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="35" y1="10" x2="35" y2="42" stroke="#CAA236" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="17" y1="10" x2="35" y2="34" stroke="#CAA236" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="11" y1="22" x2="41" y2="22" stroke="#CAA236" stroke-width="2.4" stroke-linecap="round"/>
+  <line x1="11" y1="30" x2="41" y2="30" stroke="#CAA236" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="52" y="16" width="3.5" height="20" rx="1.75" fill="#CAA236" opacity="0.4"/>
+  <rect x="58" y="10" width="3.5" height="32" rx="1.75" fill="#CAA236" opacity="0.65"/>
+  <rect x="64" y="14" width="3.5" height="24" rx="1.75" fill="#CAA236" opacity="0.85"/>
+  <rect x="70" y="6"  width="3.5" height="40" rx="1.75" fill="#CAA236"/>
+  <rect x="76" y="12" width="3.5" height="28" rx="1.75" fill="#CAA236" opacity="0.7"/>
+  <rect x="82" y="18" width="3.5" height="16" rx="1.75" fill="#CAA236" opacity="0.4"/>
+  <text x="94" y="25" font-family="'Bricolage Grotesque','Arial Black',Arial,sans-serif" font-weight="800" font-size="18" fill="#F3ECDD" letter-spacing="-0.5">Beat</text>
+  <text x="94" y="46" font-family="'Bricolage Grotesque','Arial Black',Arial,sans-serif" font-weight="800" font-size="18" fill="#CAA236" letter-spacing="-0.5">cash</text>
+</svg></a></div>
+  <div style="display:flex;gap:0.5rem">
+    <a href="/login.html" class="sv-btn sv-btn-outline sv-btn-sm">Sign In</a>
+    <a href="/login.html?tab=register" class="sv-btn sv-btn-primary sv-btn-sm">Get Started</a>
+  </div>
+</nav>
+
+<div class="lp-hero">
+  <div class="eyebrow" style="justify-content:center;margin-bottom:1.6rem">Music Investment Platform</div>
+  <h1>Invest in Music.<br><em>Earn Every Week.</em></h1>
+  <p>Choose a plan, listen to music daily, and watch your money grow. Weekly ROI credited straight to your wallet.</p>
+  <div class="lp-btns">
+    <a href="/login.html?tab=register" class="sv-btn sv-btn-primary sv-btn-lg">Start Investing →</a>
+    <a href="/login.html" class="sv-btn sv-btn-outline sv-btn-lg">Sign In</a>
+  </div>
+  <div style="display:flex;gap:1.75rem;justify-content:center;flex-wrap:wrap;margin-top:2.4rem;font-size:0.85rem;color:var(--muted)">
+    <span><span style="width:.5rem;height:.5rem;border-radius:50%;display:inline-block;margin-right:.4rem;background:var(--gold);box-shadow:0 0 0 3px var(--gold-dim)"></span>Weekly payouts <b style="color:var(--text)">sandbox</b></span>
+    <span><span style="width:.5rem;height:.5rem;border-radius:50%;display:inline-block;margin-right:.4rem;background:var(--gold);box-shadow:0 0 0 3px var(--gold-dim)"></span>Referral bonuses <b style="color:var(--text)">enabled</b></span>
+  </div>
+</div>
+
+<div class="bc-divider" aria-hidden="true">
+  <div class="bc-divider-track"></div>
+  <div class="bc-divider-labels"><span>Grow Weekly</span><span>Earn Together</span></div>
+</div>
+
+<div class="lp-section" style="padding-top:0">
+  <div class="sv-stats-grid" style="grid-template-columns:repeat(4,1fr)" id="lp-stats">
+    <div class="sv-stat gold"><div class="stat-label">Active Investors</div><div class="stat-value" id="stat-investors">—</div></div>
+    <div class="sv-stat gold"><div class="stat-label">ROI Paid Out (test)</div><div class="stat-value" style="font-size:1.2rem" id="stat-roi">—</div></div>
+    <div class="sv-stat"><div class="stat-label">Max Weekly ROI</div><div class="stat-value text-gold" id="stat-maxroi">—</div></div>
+    <div class="sv-stat"><div class="stat-label">Payout Schedule</div><div class="stat-value" style="font-size:1rem">Weekly</div></div>
+  </div>
+</div>
+
+<div class="lp-section">
+  <div class="eyebrow" style="justify-content:center;display:flex;margin-bottom:1rem">The Process</div>
+  <div class="lp-section-title">How It Works</div>
+  <div class="lp-section-sub">Four simple steps to start earning</div>
+  <div class="lp-steps">
+    <div class="lp-step"><div class="step-num">1</div><h4>Fund Wallet</h4><p>Deposit funds via sandbox card or manual proof upload.</p></div>
+    <div class="lp-step"><div class="step-num">2</div><h4>Choose a Plan</h4><p>Pick an investment plan that fits your budget and target ROI.</p></div>
+    <div class="lp-step"><div class="step-num">3</div><h4>Listen Daily</h4><p>Complete your daily music tasks to stay eligible for weekly ROI.</p></div>
+    <div class="lp-step"><div class="step-num">4</div><h4>Earn Every Week</h4><p>ROI is automatically credited to your wallet every week.</p></div>
+  </div>
+</div>
+
+<div class="lp-section">
+  <div class="lp-section-title">Investment Plans</div>
+  <div class="lp-section-sub">All plans include weekly ROI, referral commissions and daily music tasks.</div>
+  <div class="sv-plans-grid" id="lp-plans">
+    <div class="empty-state">Loading plans…</div>
+  </div>
+</div>
+
+<footer class="lp-footer">
+  <div style="margin-bottom:0.5rem">
+    <a href="#" style="color:var(--muted);margin:0 0.75rem">About</a>
+    <a href="#" style="color:var(--muted);margin:0 0.75rem">FAQ</a>
+    <a href="#" style="color:var(--muted);margin:0 0.75rem">Terms</a>
+    <a href="#" style="color:var(--muted);margin:0 0.75rem">Privacy</a>
+  </div>
+  <div>© 2026 Beatcash. All rights reserved.</div>
+  <div style="font-size:0.78rem;margin-top:0.35rem;color:rgba(136,136,144,0.6)">© 2026 Beatcash. Sandbox environment — running in test mode.</div>
+</footer>
+<div id="sv-toast"></div>
+
+<script src="/js/api.js"></script>
+<script>
+const icons = { Starter: '✨', Growth: '🚀', Elite: '💎' };
+
+(async () => {
+  try {
+    const r = await fetch('/api/public/plans');
+    if (!r.ok) throw new Error('no public endpoint');
+    const j = await r.json();
+    renderPlans(j.data);
+    if (j.data && j.data.length) {
+      const maxRoi = Math.max(...j.data.map(p => Number(p.weekly_roi_pct)));
+      document.getElementById('stat-maxroi').textContent = maxRoi + '%';
+    }
+  } catch (e) {
+    document.getElementById('lp-plans').innerHTML = '<div class="empty-state">Sign in to view live plan pricing.</div>';
+  }
+})();
+
+(async () => {
+  try {
+    const r = await fetch('/api/public/stats');
+    const j = await r.json();
+    document.getElementById('stat-investors').textContent = j.data.activeInvestors.toLocaleString('en-NG');
+    document.getElementById('stat-roi').textContent = fmtNaira(j.data.roiPaidOut);
+  } catch (e) {
+    document.getElementById('stat-investors').textContent = '0';
+    document.getElementById('stat-roi').textContent = fmtNaira(0);
+  }
+})();
+
+function renderPlans(plans) {
+  const grid = document.getElementById('lp-plans');
+  if (!plans || !plans.length) { grid.innerHTML = '<div class="empty-state">No plans available yet.</div>'; return; }
+  grid.innerHTML = plans.map(p => `
+    <div class="sv-plan-card ${p.is_featured ? 'featured' : ''}">
+      ${p.is_featured ? '<div class="plan-badge">⭐ Popular</div>' : ''}
+      <div style="font-size:2rem;margin-bottom:0.5rem">${icons[p.name] || '🎵'}</div>
+      <div class="plan-name">${p.name}</div>
+      <div class="plan-roi">${Number(p.weekly_roi_pct)}<span>% / week</span></div>
+      <div class="plan-range">${fmtNaira(p.min_amount)} — ${p.max_amount ? fmtNaira(p.max_amount) : '∞'}</div>
+      <ul class="plan-features">
+        <li><span class="f-icon">✓</span> ${p.songs_per_day} song(s) per day</li>
+        <li><span class="f-icon">✓</span> Weekly automatic payout</li>
+        <li><span class="f-icon">✓</span> Referral commissions</li>
+      </ul>
+      <a href="/login.html?tab=register" class="sv-btn sv-btn-primary sv-btn-block">Get Started</a>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>

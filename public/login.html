@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — Beatcash</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="sv-auth-wrap">
+  <div class="sv-auth-card">
+    <div class="sv-auth-logo">Beat<span>cash</span></div>
+    <div class="sv-auth-sub">Sandbox environment — test mode only.</div>
+
+    <div class="sv-tabs" id="auth-tabs">
+      <button class="sv-tab active" data-tab="login">Sign In</button>
+      <button class="sv-tab" data-tab="register">Create Account</button>
+    </div>
+
+    <div class="sv-tab-content active" id="tab-login">
+      <div id="login-alert"></div>
+      <form id="login-form">
+        <div class="sv-form-group">
+          <label>Email <span class="req">*</span></label>
+          <input class="sv-input" type="email" name="email" placeholder="you@example.com" required>
+        </div>
+        <div class="sv-form-group">
+          <label>Password <span class="req">*</span></label>
+          <input class="sv-input" type="password" name="password" placeholder="••••••••" required>
+        </div>
+        <button class="sv-btn sv-btn-primary sv-btn-block sv-btn-lg" type="submit">Sign In</button>
+      </form>
+      <div class="sv-form-hint mt-2">Demo login — user: demo@beatcash.ng / Demo1234! · admin: see .env ADMIN_EMAIL</div>
+    </div>
+
+    <div class="sv-tab-content" id="tab-register">
+      <div id="register-alert"></div>
+      <form id="register-form">
+        <div class="sv-form-group">
+          <label>Full Name <span class="req">*</span></label>
+          <input class="sv-input" type="text" name="fullName" placeholder="Ada Grace" required>
+        </div>
+        <div class="sv-form-row">
+          <div class="sv-form-group">
+            <label>Email <span class="req">*</span></label>
+            <input class="sv-input" type="email" name="email" required>
+          </div>
+          <div class="sv-form-group">
+            <label>Phone</label>
+            <input class="sv-input" type="tel" name="phone" placeholder="0803...">
+          </div>
+        </div>
+        <div class="sv-form-group">
+          <label>Password <span class="req">*</span></label>
+          <input class="sv-input" type="password" name="password" placeholder="At least 6 characters" required>
+        </div>
+        <div class="sv-form-group">
+          <label>Referral Code</label>
+          <input class="sv-input" type="text" name="referralCode" placeholder="Optional">
+        </div>
+        <button class="sv-btn sv-btn-primary sv-btn-block sv-btn-lg" type="submit">Create Account</button>
+      </form>
+    </div>
+
+    <div class="sv-auth-footer"><a href="/index.html">← Back to home</a></div>
+  </div>
+</div>
+<div id="sv-toast"></div>
+
+<script src="/js/api.js"></script>
+<script>
+// tab switching
+document.querySelectorAll('#auth-tabs .sv-tab').forEach(btn => {
+  btn.addEventListener('click', () => setTab(btn.dataset.tab));
+});
+function setTab(name) {
+  document.querySelectorAll('#auth-tabs .sv-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.getElementById('tab-login').classList.toggle('active', name === 'login');
+  document.getElementById('tab-register').classList.toggle('active', name === 'register');
+}
+const params = new URLSearchParams(window.location.search);
+if (params.get('tab') === 'register') setTab('register');
+
+function showAlert(id, msg, type) {
+  document.getElementById(id).innerHTML = `<div class="sv-alert sv-alert-${type}"><span class="alert-icon">${type==='error'?'!':'✓'}</span><span>${msg}</span></div>`;
+}
+
+function afterAuth(data) {
+  Auth.setToken(data.token);
+  Auth.setUser(data.user);
+  window.location.href = data.user.role === 'admin' ? '/admin/dashboard.html' : '/dashboard.html';
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    const data = await api('/auth/login', { method: 'POST', body: { email: fd.get('email'), password: fd.get('password') } });
+    showAlert('login-alert', 'Signed in! Redirecting…', 'success');
+    afterAuth(data);
+  } catch (err) {
+    showAlert('login-alert', err.message, 'error');
+  }
+});
+
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    const data = await api('/auth/register', { method: 'POST', body: {
+      fullName: fd.get('fullName'), email: fd.get('email'), phone: fd.get('phone'),
+      password: fd.get('password'), referralCode: fd.get('referralCode'),
+    }});
+    showAlert('register-alert', 'Account created! Redirecting…', 'success');
+    afterAuth(data);
+  } catch (err) {
+    showAlert('register-alert', err.message, 'error');
+  }
+});
+
+if (Auth.isLoggedIn()) {
+  window.location.href = Auth.isAdmin() ? '/admin/dashboard.html' : '/dashboard.html';
+}
+</script>
+</body>
+</html>

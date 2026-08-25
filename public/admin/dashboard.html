@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Beatcash</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="sv-wrapper">
+  <div class="sv-overlay" id="overlay"></div>
+  <aside class="sv-sidebar" id="sidebar">
+    <div class="sv-logo"><a href="/admin/dashboard.html"><span style="font-family:'Bricolage Grotesque',system-ui,'Segoe UI',Arial,sans-serif;font-weight:800;font-size:1.2rem"><span style="color:var(--gold)">Beat</span>cash <span style="font-size:0.7rem;color:var(--muted)">Admin</span></span></a></div>
+    <nav class="sv-nav">
+      <div class="sv-nav-section">Platform</div>
+      <a href="#" class="nav-link active" data-view="overview"><i class="nav-icon">◆</i> Overview</a>
+      <a href="#" class="nav-link" data-view="users"><i class="nav-icon">☺</i> Users</a>
+      <a href="#" class="nav-link" data-view="deposits"><i class="nav-icon">↓</i> Deposits <span class="nav-badge" id="badge-deposits" style="display:none">0</span></a>
+      <a href="#" class="nav-link" data-view="withdrawals"><i class="nav-icon">↑</i> Withdrawals <span class="nav-badge" id="badge-withdrawals" style="display:none">0</span></a>
+      <a href="#" class="nav-link" data-view="investments"><i class="nav-icon">▤</i> Investments</a>
+      <div class="sv-nav-section">Content</div>
+      <a href="#" class="nav-link" data-view="plans"><i class="nav-icon">◇</i> Plans</a>
+      <a href="#" class="nav-link" data-view="songs"><i class="nav-icon">♪</i> Songs</a>
+      <div class="sv-nav-section">System</div>
+      <a href="#" class="nav-link" data-view="roi"><i class="nav-icon">⟳</i> ROI Engine</a>
+      <a href="#" class="nav-link" data-view="settings"><i class="nav-icon">⚙</i> Settings</a>
+      <a href="#" class="nav-link" data-view="audit"><i class="nav-icon">≡</i> Audit Log</a>
+    </nav>
+    <div class="sv-sidebar-footer"><a href="#" onclick="logout()">↩ Sign out</a></div>
+  </aside>
+
+  <div class="sv-main">
+    <div class="sv-topbar">
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <button class="hamburger" id="hamburger">☰</button>
+        <span class="topbar-left" id="view-title">Overview</span>
+      </div>
+      <div class="topbar-right">
+        <span class="test-mode-pill">SANDBOX</span>
+        <div class="topbar-user"><div class="topbar-avatar" id="avatar-initials">—</div><span id="topbar-name">—</span></div>
+      </div>
+    </div>
+
+    <div class="sv-content">
+
+      <!-- OVERVIEW -->
+      <section class="view" id="view-overview">
+        <div class="sv-stats-grid">
+          <div class="sv-stat"><div class="stat-label">Total Users</div><div class="stat-value" id="s-users">0</div></div>
+          <div class="sv-stat gold"><div class="stat-label">Total Wallet Balance</div><div class="stat-value" style="font-size:1.2rem" id="s-balance">₦0</div></div>
+          <div class="sv-stat"><div class="stat-label">Active Investments</div><div class="stat-value" id="s-inv">0</div></div>
+          <div class="sv-stat gold"><div class="stat-label">Total ROI Paid</div><div class="stat-value" style="font-size:1.2rem" id="s-roi">₦0</div></div>
+        </div>
+        <div class="sv-stats-grid">
+          <div class="sv-stat"><div class="stat-label">Pending Deposits</div><div class="stat-value" id="s-pdep">0</div></div>
+          <div class="sv-stat"><div class="stat-label">Pending Withdrawals</div><div class="stat-value" id="s-pwd">0</div></div>
+          <div class="sv-stat"><div class="stat-label">Active Capital</div><div class="stat-value" style="font-size:1.2rem" id="s-capital">₦0</div></div>
+          <div class="sv-stat gold"><div class="stat-label">Total Withdrawn (paid)</div><div class="stat-value" style="font-size:1.2rem" id="s-withdrawn">₦0</div></div>
+        </div>
+        <div class="sv-stats-grid">
+          <div class="sv-stat gold"><div class="stat-label">Active ROI Exposure / Week</div><div class="stat-value" style="font-size:1.2rem" id="s-roi-exposure">₦0</div><div class="stat-sub">Total owed across all active investments if every user stays task-eligible</div></div>
+        </div>
+        <div class="sv-card">
+          <div class="sv-card-header"><h3>Recent Platform Transactions</h3></div>
+          <div class="sv-table-wrap"><table class="sv-table"><thead><tr><th>User</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody id="s-txns"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section class="view" id="view-users" style="display:none">
+        <div class="sv-page-header"><h1>Users</h1><p>Manage investor accounts, status and wallet balances.</p></div>
+        <div class="gap-row mb-2"><input class="sv-input" style="max-width:280px" id="user-search" placeholder="Search name or email…"><button class="sv-btn sv-btn-outline sv-btn-sm" onclick="loadUsers()">Search</button></div>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>Name</th><th>Email</th><th>Balance</th><th>Deposited</th><th>ROI Earned</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="users-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- DEPOSITS -->
+      <section class="view" id="view-deposits" style="display:none">
+        <div class="sv-page-header"><h1>Deposits</h1><p>Review sandbox card and manual bank-transfer deposits.</p></div>
+        <div class="sv-tabs">
+          <button class="sv-tab active" data-dtab="pending">Pending</button>
+          <button class="sv-tab" data-dtab="approved">Approved</button>
+          <button class="sv-tab" data-dtab="rejected">Rejected</button>
+        </div>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>User</th><th>Amount</th><th>Method</th><th>Proof</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="deposits-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- WITHDRAWALS -->
+      <section class="view" id="view-withdrawals" style="display:none">
+        <div class="sv-page-header"><h1>Withdrawals</h1><p>Approve and mark payouts as paid.</p></div>
+        <div class="sv-tabs">
+          <button class="sv-tab active" data-wdtab="pending">Pending</button>
+          <button class="sv-tab" data-wdtab="approved">Approved</button>
+          <button class="sv-tab" data-wdtab="paid">Paid</button>
+          <button class="sv-tab" data-wdtab="rejected">Rejected</button>
+        </div>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>User</th><th>Amount</th><th>Bank</th><th>Account</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="withdrawals-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- INVESTMENTS -->
+      <section class="view" id="view-investments" style="display:none">
+        <div class="sv-page-header"><h1>Investments</h1><p>All active and completed investments platform-wide.</p></div>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>User</th><th>Plan</th><th>Amount</th><th>ROI/wk</th><th>Active ROI (₦/wk)</th><th>Weeks Paid</th><th>Next Payout</th><th>Status</th></tr></thead>
+          <tbody id="admin-investments-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- PLANS -->
+      <section class="view" id="view-plans" style="display:none">
+        <div class="sv-page-header"><h1>Investment Plans</h1><p>Create and edit plan pricing and ROI.</p></div>
+        <button class="sv-btn sv-btn-primary mb-2" onclick="openPlanForm()">+ New Plan</button>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>Name</th><th>Weekly ROI</th><th>Range</th><th>Songs/Day</th><th>Weeks</th><th>Active</th><th>Actions</th></tr></thead>
+          <tbody id="plans-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- SONGS -->
+      <section class="view" id="view-songs" style="display:none">
+        <div class="sv-page-header"><h1>Songs</h1><p>Manage the catalog used for daily listening tasks.</p></div>
+        <button class="sv-btn sv-btn-primary mb-2" onclick="openSongForm()">+ New Song</button>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>Title</th><th>Artist</th><th>Duration</th><th>Active</th><th>Actions</th></tr></thead>
+          <tbody id="songs-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- ROI ENGINE -->
+      <section class="view" id="view-roi" style="display:none">
+        <div class="sv-page-header"><h1>ROI Engine</h1><p>Runs automatically every day at 01:00 server time. You can also trigger it manually below.</p></div>
+        <div class="sv-alert sv-alert-info"><span class="alert-icon">i</span><span>The engine only pays investments whose 7-day cycle is due today, and only if the user met the daily-task requirement for at least 70% of that cycle. Others roll to the next cycle without payout.</span></div>
+        <div class="gap-row mb-2">
+          <button class="sv-btn sv-btn-outline" onclick="runRoi(true)">Dry Run (preview)</button>
+          <button class="sv-btn sv-btn-primary" onclick="runRoi(false)">Run ROI Engine Now</button>
+        </div>
+        <div class="sv-card" id="roi-result" style="display:none"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings" style="display:none">
+        <div class="sv-page-header"><h1>Settings</h1><p>Platform-wide configuration.</p></div>
+
+        <div class="sv-card mb-2" style="max-width:520px">
+          <div class="sv-form-group"><label>Platform Mode</label>
+            <select class="sv-select" id="setting-mode">
+              <option value="sandbox">Sandbox (test mode — recommended)</option>
+              <option value="live">Live (real payments)</option>
+            </select>
+            <div class="sv-form-hint">Live mode requires a configured payment gateway and legal/regulatory sign-off. Do not switch this without completing the go-live checklist.</div>
+          </div>
+          <button class="sv-btn sv-btn-primary" onclick="saveSettings()">Save Settings</button>
+        </div>
+
+        <div class="sv-card" style="max-width:520px">
+          <div class="sv-card-header"><h3>Payment Methods</h3></div>
+          <div class="sv-form-hint mb-2" style="margin-top:0">Turn deposit methods on or off. Disabled methods disappear from the user Wallet page immediately.</div>
+
+          <div class="sv-toggle-row">
+            <div>
+              <div class="tr-title">💳 Card Payment</div>
+              <div class="tr-sub">Sandbox checkout — simulated card charge</div>
+            </div>
+            <label class="sv-toggle">
+              <input type="checkbox" id="pm-card">
+              <span class="track"></span>
+            </label>
+          </div>
+
+          <div class="sv-toggle-row">
+            <div>
+              <div class="tr-title">🏦 Bank Transfer</div>
+              <div class="tr-sub">Manual proof-of-payment upload, reviewed by admin</div>
+            </div>
+            <label class="sv-toggle">
+              <input type="checkbox" id="pm-bank_transfer">
+              <span class="track"></span>
+            </label>
+          </div>
+
+          <div class="sv-toggle-row">
+            <div>
+              <div class="tr-title">₿ Bitcoin (BTC)</div>
+              <div class="tr-sub">Manual crypto transfer to your BTC wallet address, reviewed by admin</div>
+            </div>
+            <label class="sv-toggle">
+              <input type="checkbox" id="pm-btc">
+              <span class="track"></span>
+            </label>
+          </div>
+
+          <div class="sv-toggle-row" style="margin-bottom:0">
+            <div>
+              <div class="tr-title">💵 Stablecoin (USDT)</div>
+              <div class="tr-sub">Manual crypto transfer to your stablecoin wallet address, reviewed by admin</div>
+            </div>
+            <label class="sv-toggle">
+              <input type="checkbox" id="pm-stablecoin">
+              <span class="track"></span>
+            </label>
+          </div>
+
+          <button class="sv-btn sv-btn-primary mt-2" onclick="savePaymentMethods()">Save Payment Methods</button>
+        </div>
+
+        <div class="sv-card" style="max-width:520px">
+          <div class="sv-card-header"><h3>Crypto Wallet Addresses</h3></div>
+          <div class="sv-form-hint mb-2" style="margin-top:0">
+            Users see this exact address on the BTC / Stablecoin deposit tab. Paste your own
+            receiving wallet here — nothing is auto-generated, and there's no automated
+            blockchain verification yet, so every crypto deposit lands in the Deposits review
+            queue for you to confirm manually before it's credited. (A direct Coinbase
+            connection for automatic address generation / confirmation can be added later.)
+          </div>
+
+          <div class="sv-form-group">
+            <label>BTC wallet address</label>
+            <input class="sv-input" id="wallet-btc" placeholder="bc1q... or your BTC receiving address">
+          </div>
+          <div class="sv-form-group">
+            <label>Stablecoin (USDT) wallet address</label>
+            <input class="sv-input" id="wallet-stablecoin" placeholder="e.g. a TRC20/ERC20 USDT address">
+          </div>
+
+          <button class="sv-btn sv-btn-primary mt-2" onclick="saveCryptoWallets()">Save Wallet Addresses</button>
+        </div>
+
+        <div class="sv-card" style="max-width:520px">
+          <div class="sv-card-header"><h3>Email (SMTP) Settings</h3></div>
+          <div class="sv-form-hint mb-2" style="margin-top:0">
+            Used to send account emails (welcome email on signup, and any future
+            notifications). Leave the password field blank when saving to keep the
+            currently stored password unchanged.
+          </div>
+
+          <div class="sv-form-row">
+            <div class="sv-form-group"><label>SMTP Host</label><input class="sv-input" id="smtp-host" placeholder="smtp.gmail.com"></div>
+            <div class="sv-form-group"><label>Port</label><input class="sv-input" type="number" id="smtp-port" placeholder="587"></div>
+          </div>
+          <div class="sv-form-group"><label>Username</label><input class="sv-input" id="smtp-username" placeholder="you@example.com"></div>
+          <div class="sv-form-group"><label>Password</label><input class="sv-input" type="password" id="smtp-password" placeholder="(leave blank to keep current)"></div>
+          <div class="sv-form-row">
+            <div class="sv-form-group"><label>From Name</label><input class="sv-input" id="smtp-from-name" placeholder="Beatcash NG"></div>
+            <div class="sv-form-group"><label>From Email</label><input class="sv-input" id="smtp-from-email" placeholder="no-reply@beatcash.ng"></div>
+          </div>
+          <div class="sv-toggle-row" style="margin-bottom:0">
+            <div>
+              <div class="tr-title">Use TLS/SSL (port 465)</div>
+              <div class="tr-sub">Leave off for STARTTLS on port 587, the most common setup</div>
+            </div>
+            <label class="sv-toggle">
+              <input type="checkbox" id="smtp-secure">
+              <span class="track"></span>
+            </label>
+          </div>
+
+          <div class="gap-row mt-2">
+            <button class="sv-btn sv-btn-primary" onclick="saveSmtpSettings()">Save Email Settings</button>
+            <button class="sv-btn sv-btn-outline" onclick="sendTestEmail()">Send Test Email</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- AUDIT LOG -->
+      <section class="view" id="view-audit" style="display:none">
+        <div class="sv-page-header"><h1>Audit Log</h1><p>Every admin action is recorded here.</p></div>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>Admin</th><th>Action</th><th>Target</th><th>Date</th></tr></thead>
+          <tbody id="audit-body"></tbody>
+        </table></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- Generic modal for plan / song forms -->
+<div class="sv-modal-bg" id="modal-bg"><div class="sv-modal" id="modal-content"></div></div>
+<div id="sv-toast"></div>
+
+<script src="/js/api.js"></script>
+<script>
+if (!requireAdminLogin()) { }
+const user = Auth.getUser();
+
+function initShell() {
+  document.getElementById('topbar-name').textContent = user.full_name || user.email;
+  document.getElementById('avatar-initials').textContent = (user.full_name || user.email || '?').slice(0,2).toUpperCase();
+  document.getElementById('hamburger').addEventListener('click', () => { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('open'); });
+  document.getElementById('overlay').addEventListener('click', () => { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); });
+  document.querySelectorAll('.nav-link[data-view]').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); showView(a.dataset.view); }));
+}
+
+const titles = { overview:'Overview', users:'Users', deposits:'Deposits', withdrawals:'Withdrawals', investments:'Investments', plans:'Plans', songs:'Songs', roi:'ROI Engine', settings:'Settings', audit:'Audit Log' };
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+  document.getElementById(`view-${name}`).style.display = 'block';
+  document.querySelectorAll('.nav-link[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === name));
+  document.getElementById('view-title').textContent = titles[name] || name;
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  const loaders = { overview: loadOverview, users: loadUsers, deposits: () => loadDeposits('pending'), withdrawals: () => loadWithdrawals('pending'), investments: loadInvestments, plans: loadPlans, songs: loadSongs, settings: loadSettings, audit: loadAudit };
+  if (loaders[name]) loaders[name]();
+}
+
+function badgeForStatus(s) {
+  const map = { completed:'success', approved:'success', paid:'success', pending:'warning', rejected:'danger', failed:'danger', active:'info', suspended:'warning', banned:'danger' };
+  return `<span class="sv-badge ${map[s] || 'muted'}">${s}</span>`;
+}
+
+async function loadOverview() {
+  try {
+    const d = await api('/admin/dashboard');
+    document.getElementById('s-users').textContent = d.users.total;
+    document.getElementById('s-balance').textContent = fmtNaira(d.walletTotalBalance);
+    document.getElementById('s-inv').textContent = d.investments.active;
+    document.getElementById('s-roi').textContent = fmtNaira(d.totalRoiPaid);
+    document.getElementById('s-pdep').textContent = d.deposits.pending;
+    document.getElementById('s-pwd').textContent = d.withdrawals.pending;
+    document.getElementById('s-capital').textContent = fmtNaira(d.investments.active_capital);
+    document.getElementById('s-withdrawn').textContent = fmtNaira(d.withdrawals.total_paid);
+    document.getElementById('s-txns').innerHTML = d.recentTransactions.map(t => `
+      <tr><td>${t.full_name}</td><td style="text-transform:capitalize">${t.type.replace('_',' ')}</td><td>${fmtNaira(t.amount)}</td><td>${badgeForStatus(t.status)}</td><td>${fmtDate(t.created_at)}</td></tr>`).join('');
+
+    setBadge('badge-deposits', d.deposits.pending);
+    setBadge('badge-withdrawals', d.withdrawals.pending);
+
+    const allInv = await api('/admin/investments');
+    const roiExposure = allInv.filter(i => i.status === 'active').reduce((s, i) => s + (Number(i.amount) * Number(i.weekly_roi_pct) / 100), 0);
+    document.getElementById('s-roi-exposure').textContent = fmtNaira(roiExposure);
+  } catch (err) { toast(err.message, 'error'); }
+}
+function setBadge(id, n) { const el = document.getElementById(id); if (n > 0) { el.style.display='inline-block'; el.textContent = n; } else el.style.display='none'; }
+
+async function loadUsers() {
+  try {
+    const search = document.getElementById('user-search').value;
+    const rows = await api(`/admin/users${search ? '?search='+encodeURIComponent(search) : ''}`);
+    document.getElementById('users-body').innerHTML = rows.map(u => `
+      <tr class="clickable" onclick="openManageUser('${u.id}')" title="Click to manage this user">
+      <td>${u.full_name}</td><td>${u.email}</td><td>${fmtNaira(u.balance)}</td><td>${fmtNaira(u.total_deposited)}</td><td>${fmtNaira(u.total_roi_earned)}</td><td>${badgeForStatus(u.status)}</td>
+      <td class="admin-action-row">
+        ${u.status === 'active'
+          ? `<button class="sv-btn sv-btn-outline sv-btn-sm" onclick="event.stopPropagation(); setUserStatus('${u.id}','suspended')">Suspend</button>`
+          : `<button class="sv-btn sv-btn-outline sv-btn-sm" onclick="event.stopPropagation(); setUserStatus('${u.id}','active')">Activate</button>`}
+        <button class="sv-btn sv-btn-danger sv-btn-sm" onclick="event.stopPropagation(); setUserStatus('${u.id}','banned')">Ban</button>
+        <button class="sv-btn sv-btn-primary sv-btn-sm" onclick="event.stopPropagation(); openManageUser('${u.id}')">Manage</button>
+      </td></tr>`).join('') || '<tr><td colspan="7" class="text-muted">No users found</td></tr>';
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function setUserStatus(id, status) {
+  if (!confirm(`Set user status to ${status}?`)) return;
+  try { await api(`/admin/users/${id}/status`, { method:'PATCH', body:{ status } }); toast('Status updated', 'success'); loadUsers(); } catch (err) { toast(err.message, 'error'); }
+}
+async function adjustWallet(id) {
+  const amount = prompt('Enter amount to add (or negative to deduct):');
+  if (!amount) return;
+  const reason = prompt('Reason:') || 'Manual adjustment';
+  try { await api(`/admin/users/${id}/wallet-adjust`, { method:'POST', body:{ amount, reason } }); toast('Wallet adjusted', 'success'); loadUsers(); } catch (err) { toast(err.message, 'error'); }
+}
+
+// ── MANAGE USER: admin can perform every user-side action on their behalf ──
+let manageUserId = null;
+async function openManageUser(id) {
+  manageUserId = id;
+  document.getElementById('modal-content').parentElement.style.maxWidth = '640px';
+  document.getElementById('modal-content').innerHTML = `<div class="text-center" style="padding:2rem">Loading user…</div>`;
+  document.getElementById('modal-bg').classList.add('open');
+  await renderManageUser();
+}
+
+async function renderManageUser() {
+  try {
+    const [detail, plans, songs] = await Promise.all([
+      api(`/admin/users/${manageUserId}`),
+      api('/admin/plans'),
+      api('/admin/songs'),
+    ]);
+    const u = detail.user;
+    const activePlans = plans.filter(p => p.active);
+    const activeSongs = songs.filter(s => s.active);
+
+    document.getElementById('modal-content').innerHTML = `
+      <h3>Manage ${u.full_name}</h3>
+      <div class="sv-modal-sub">${u.email} · Balance: <b class="text-gold">${fmtNaira(u.balance)}</b> · ${badgeForStatus(u.status)}</div>
+
+      <div class="sv-tabs" id="mu-tabs">
+        <button class="sv-tab active" data-mtab="deposit">Deposit</button>
+        <button class="sv-tab" data-mtab="withdraw">Withdraw</button>
+        <button class="sv-tab" data-mtab="invest">Invest</button>
+        <button class="sv-tab" data-mtab="task">Music Task</button>
+        <button class="sv-tab" data-mtab="history">History</button>
+      </div>
+
+      <div class="sv-tab-content active" id="mu-deposit">
+        <div class="sv-alert sv-alert-info"><span class="alert-icon">i</span><span>Credits the wallet immediately — use for confirmed bank transfers or support-assisted top-ups.</span></div>
+        <div class="sv-form-group"><label>Amount (₦)</label><input class="sv-input" type="number" min="1" id="mu-dep-amount"></div>
+        <div class="sv-form-group"><label>Note</label><input class="sv-input" id="mu-dep-note" placeholder="e.g. Confirmed GTBank transfer"></div>
+        <button class="sv-btn sv-btn-success sv-btn-block" onclick="muDeposit()">Credit Deposit</button>
+      </div>
+
+      <div class="sv-tab-content" id="mu-withdraw">
+        <div class="sv-alert sv-alert-warning"><span class="alert-icon">!</span><span>Debits the wallet and records the payout as already paid — use when support disburses funds directly.</span></div>
+        <div class="sv-form-group"><label>Amount (₦)</label><input class="sv-input" type="number" min="1" id="mu-wd-amount"></div>
+        <div class="sv-form-row">
+          <div class="sv-form-group"><label>Bank Name</label><input class="sv-input" id="mu-wd-bank"></div>
+          <div class="sv-form-group"><label>Account Number</label><input class="sv-input" id="mu-wd-acct"></div>
+        </div>
+        <div class="sv-form-group"><label>Account Name</label><input class="sv-input" id="mu-wd-name"></div>
+        <div class="sv-form-group"><label>Note</label><input class="sv-input" id="mu-wd-note"></div>
+        <button class="sv-btn sv-btn-danger sv-btn-block" onclick="muWithdraw()">Process Withdrawal</button>
+      </div>
+
+      <div class="sv-tab-content" id="mu-invest">
+        <div class="sv-form-group"><label>Plan</label>
+          <select class="sv-select" id="mu-inv-plan">${activePlans.map(p => `<option value="${p.id}" data-min="${p.min_amount}" data-max="${p.max_amount||''}">${p.name} — ${Number(p.weekly_roi_pct)}%/wk (${fmtNaira(p.min_amount)}–${p.max_amount?fmtNaira(p.max_amount):'∞'})</option>`).join('')}</select>
+        </div>
+        <div class="sv-form-group"><label>Amount (₦)</label><input class="sv-input" type="number" min="1" id="mu-inv-amount"></div>
+        <div class="sv-form-hint">Debits the user's current wallet balance (${fmtNaira(u.balance)}) — deposit first if needed.</div>
+        <button class="sv-btn sv-btn-primary sv-btn-block mt-2" onclick="muInvest()">Create Investment</button>
+      </div>
+
+      <div class="sv-tab-content" id="mu-task">
+        <div class="sv-alert sv-alert-info"><span class="alert-icon">i</span><span>Logs a song listen for today on the user's behalf (e.g. accessibility support request).</span></div>
+        <div id="mu-task-status" class="mb-2"></div>
+        <div class="sv-form-group"><label>Song</label>
+          <select class="sv-select" id="mu-song">${activeSongs.map(s => `<option value="${s.id}">${s.cover_emoji} ${s.title} — ${s.artist}</option>`).join('')}</select>
+        </div>
+        <button class="sv-btn sv-btn-primary sv-btn-block" onclick="muLogListen()">Log Listen</button>
+      </div>
+
+      <div class="sv-tab-content" id="mu-history">
+        <div class="sv-table-wrap" style="max-height:280px;overflow-y:auto"><table class="sv-table">
+          <thead><tr><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>${detail.transactions.slice(0,25).map(t => `<tr><td style="text-transform:capitalize">${t.type.replace('_',' ')}</td><td>${fmtNaira(t.amount)}</td><td>${badgeForStatus(t.status)}</td><td>${fmtDate(t.created_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="text-muted">No transactions</td></tr>'}</tbody>
+        </table></div>
+      </div>
+
+      <div class="sv-modal-actions">
+        <button class="sv-btn sv-btn-outline flex-1" onclick="closeManageUser()">Close</button>
+      </div>`;
+
+    document.querySelectorAll('#mu-tabs .sv-tab').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('#mu-tabs .sv-tab').forEach(b => b.classList.toggle('active', b===btn));
+      document.querySelectorAll('#modal-content .sv-tab-content').forEach(c => c.classList.remove('active'));
+      document.getElementById(`mu-${btn.dataset.mtab}`).classList.add('active');
+      if (btn.dataset.mtab === 'task') loadMuTaskStatus();
+    }));
+  } catch (err) {
+    toast(err.message, 'error');
+    closeManageUser();
+  }
+}
+
+async function loadMuTaskStatus() {
+  try {
+    const t = await api(`/admin/users/${manageUserId}/tasks`);
+    document.getElementById('mu-task-status').innerHTML = `<span class="sv-badge ${t.completedToday >= t.requiredToday ? 'success' : 'warning'}">${t.completedToday} / ${t.requiredToday} completed today</span>`;
+  } catch (err) { /* non-fatal */ }
+}
+
+function closeManageUser() {
+  document.getElementById('modal-bg').classList.remove('open');
+  document.getElementById('modal-content').parentElement.style.maxWidth = '';
+  manageUserId = null;
+}
+
+async function muDeposit() {
+  const amount = document.getElementById('mu-dep-amount').value;
+  const note = document.getElementById('mu-dep-note').value;
+  if (!amount) return toast('Enter an amount', 'error');
+  try {
+    await api(`/admin/users/${manageUserId}/deposit`, { method:'POST', body:{ amount, note } });
+    toast('Deposit credited', 'success');
+    renderManageUser(); loadUsers(); loadOverview();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function muWithdraw() {
+  const body = {
+    amount: document.getElementById('mu-wd-amount').value,
+    bankName: document.getElementById('mu-wd-bank').value,
+    accountNumber: document.getElementById('mu-wd-acct').value,
+    accountName: document.getElementById('mu-wd-name').value,
+    note: document.getElementById('mu-wd-note').value,
+  };
+  if (!body.amount) return toast('Enter an amount', 'error');
+  try {
+    await api(`/admin/users/${manageUserId}/withdraw`, { method:'POST', body });
+    toast('Withdrawal processed', 'success');
+    renderManageUser(); loadUsers(); loadOverview();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function muInvest() {
+  const planId = document.getElementById('mu-inv-plan').value;
+  const amount = document.getElementById('mu-inv-amount').value;
+  if (!planId || !amount) return toast('Choose a plan and amount', 'error');
+  try {
+    await api(`/admin/users/${manageUserId}/invest`, { method:'POST', body:{ planId, amount } });
+    toast('Investment created for user', 'success');
+    renderManageUser(); loadUsers();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function muLogListen() {
+  const songId = document.getElementById('mu-song').value;
+  if (!songId) return toast('Choose a song', 'error');
+  try {
+    const res = await api(`/admin/users/${manageUserId}/listen`, { method:'POST', body:{ songId } });
+    toast(res ? 'Listen logged for user' : 'Already counted today', 'success');
+    loadMuTaskStatus();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+document.querySelectorAll('#view-deposits .sv-tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#view-deposits .sv-tab').forEach(b => b.classList.toggle('active', b===btn));
+  loadDeposits(btn.dataset.dtab);
+}));
+async function loadDeposits(status) {
+  try {
+    const rows = await api(`/admin/deposits?status=${status}`);
+    document.getElementById('deposits-body').innerHTML = rows.map(d => `
+      <tr><td>${d.full_name}<br><span class="text-muted" style="font-size:0.78rem">${d.email}</span></td><td>${fmtNaira(d.amount)}</td>
+      <td style="text-transform:capitalize">${d.method.replace('_',' ')}</td>
+      <td>${d.proof_url ? `<a href="${d.proof_url}" target="_blank">View</a>` : '—'}</td>
+      <td>${fmtDate(d.created_at)}</td>
+      <td class="admin-action-row">${status==='pending' ? `
+        <button class="sv-btn sv-btn-success sv-btn-sm" onclick="reviewDeposit('${d.id}','approve')">Approve</button>
+        <button class="sv-btn sv-btn-danger sv-btn-sm" onclick="reviewDeposit('${d.id}','reject')">Reject</button>` : badgeForStatus(status)}</td></tr>`).join('')
+      || `<tr><td colspan="6" class="text-muted">No ${status} deposits</td></tr>`;
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function reviewDeposit(id, action) {
+  try { await api(`/admin/deposits/${id}/review`, { method:'POST', body:{ action } }); toast(`Deposit ${action}d`, 'success'); loadDeposits('pending'); loadOverview(); } catch (err) { toast(err.message, 'error'); }
+}
+
+document.querySelectorAll('#view-withdrawals .sv-tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#view-withdrawals .sv-tab').forEach(b => b.classList.toggle('active', b===btn));
+  loadWithdrawals(btn.dataset.wdtab);
+}));
+async function loadWithdrawals(status) {
+  try {
+    const rows = await api(`/admin/withdrawals?status=${status}`);
+    document.getElementById('withdrawals-body').innerHTML = rows.map(w => `
+      <tr><td>${w.full_name}<br><span class="text-muted" style="font-size:0.78rem">${w.email}</span></td><td>${fmtNaira(w.amount)}</td>
+      <td>${w.bank_name}</td><td>${w.account_number}<br><span class="text-muted" style="font-size:0.78rem">${w.account_name}</span></td>
+      <td>${fmtDate(w.created_at)}</td>
+      <td class="admin-action-row">
+        ${status==='pending' ? `<button class="sv-btn sv-btn-success sv-btn-sm" onclick="reviewWithdrawal('${w.id}','approve')">Approve</button><button class="sv-btn sv-btn-danger sv-btn-sm" onclick="reviewWithdrawal('${w.id}','reject')">Reject</button>` : ''}
+        ${status==='approved' ? `<button class="sv-btn sv-btn-primary sv-btn-sm" onclick="reviewWithdrawal('${w.id}','paid')">Mark Paid</button>` : ''}
+        ${status==='paid' || status==='rejected' ? badgeForStatus(status) : ''}
+      </td></tr>`).join('') || `<tr><td colspan="6" class="text-muted">No ${status} withdrawals</td></tr>`;
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function reviewWithdrawal(id, action) {
+  try { await api(`/admin/withdrawals/${id}/review`, { method:'POST', body:{ action } }); toast(`Withdrawal ${action}`, 'success'); loadWithdrawals(document.querySelector('#view-withdrawals .sv-tab.active').dataset.wdtab); loadOverview(); } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadInvestments() {
+  try {
+    const rows = await api('/admin/investments');
+    document.getElementById('admin-investments-body').innerHTML = rows.map(i => `
+      <tr><td>${i.full_name}</td><td>${i.plan_name}</td><td>${fmtNaira(i.amount)}</td><td>${Number(i.weekly_roi_pct)}%</td>
+      <td class="text-gold">${i.status === 'active' ? fmtNaira(Number(i.amount) * Number(i.weekly_roi_pct) / 100) : '—'}</td>
+      <td>${i.weeks_paid}/${i.duration_weeks}</td><td>${fmtDate(i.next_payout_date)}</td><td>${badgeForStatus(i.status)}</td></tr>`).join('')
+      || '<tr><td colspan="8" class="text-muted">No investments yet</td></tr>';
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadPlans() {
+  try {
+    const rows = await api('/admin/plans');
+    document.getElementById('plans-body').innerHTML = rows.map(p => `
+      <tr><td>${p.name}</td><td>${Number(p.weekly_roi_pct)}%</td><td>${fmtNaira(p.min_amount)} – ${p.max_amount ? fmtNaira(p.max_amount) : '∞'}</td>
+      <td>${p.songs_per_day}</td><td>${p.duration_weeks}</td><td>${p.active ? '✓' : '✕'}</td>
+      <td class="admin-action-row">
+        <button class="sv-btn sv-btn-outline sv-btn-sm" onclick='openPlanForm(${JSON.stringify(p)})'>Edit</button>
+        <button class="sv-btn sv-btn-danger sv-btn-sm" onclick="deletePlan('${p.id}')">Deactivate</button>
+      </td></tr>`).join('');
+  } catch (err) { toast(err.message, 'error'); }
+}
+function openPlanForm(plan) {
+  const p = plan || { name:'', weekly_roi_pct:'', min_amount:'', max_amount:'', songs_per_day:1, duration_weeks:12, is_featured:false };
+  document.getElementById('modal-content').innerHTML = `
+    <h3>${plan ? 'Edit' : 'New'} Plan</h3>
+    <div class="sv-modal-sub">Set the weekly ROI and investment range for this plan.</div>
+    <div class="sv-form-group"><label>Name</label><input class="sv-input" id="pf-name" value="${p.name}"></div>
+    <div class="sv-form-row">
+      <div class="sv-form-group"><label>Weekly ROI %</label><input class="sv-input" type="number" step="0.01" id="pf-roi" value="${p.weekly_roi_pct}"></div>
+      <div class="sv-form-group"><label>Songs/Day</label><input class="sv-input" type="number" id="pf-songs" value="${p.songs_per_day}"></div>
+    </div>
+    <div class="sv-form-row">
+      <div class="sv-form-group"><label>Min Amount</label><input class="sv-input" type="number" id="pf-min" value="${p.min_amount}"></div>
+      <div class="sv-form-group"><label>Max Amount</label><input class="sv-input" type="number" id="pf-max" value="${p.max_amount||''}" placeholder="Leave blank = no cap"></div>
+    </div>
+    <div class="sv-form-group"><label>Duration (weeks)</label><input class="sv-input" type="number" id="pf-weeks" value="${p.duration_weeks}"></div>
+    <div class="sv-modal-actions">
+      <button class="sv-btn sv-btn-outline flex-1" onclick="closeModal()">Cancel</button>
+      <button class="sv-btn sv-btn-primary flex-1" onclick="savePlan(${p.id ? `'${p.id}'` : null})">Save</button>
+    </div>`;
+  document.getElementById('modal-bg').classList.add('open');
+}
+async function savePlan(id) {
+  const body = {
+    name: document.getElementById('pf-name').value,
+    weeklyRoiPct: Number(document.getElementById('pf-roi').value),
+    songsPerDay: Number(document.getElementById('pf-songs').value),
+    minAmount: Number(document.getElementById('pf-min').value),
+    maxAmount: document.getElementById('pf-max').value ? Number(document.getElementById('pf-max').value) : null,
+    durationWeeks: Number(document.getElementById('pf-weeks').value),
+  };
+  try {
+    if (id) await api(`/admin/plans/${id}`, { method:'PATCH', body });
+    else await api('/admin/plans', { method:'POST', body });
+    toast('Plan saved', 'success'); closeModal(); loadPlans();
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function deletePlan(id) {
+  if (!confirm('Deactivate this plan?')) return;
+  try { await api(`/admin/plans/${id}`, { method:'DELETE' }); toast('Plan deactivated', 'success'); loadPlans(); } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadSongs() {
+  try {
+    const rows = await api('/admin/songs');
+    document.getElementById('songs-body').innerHTML = rows.map(s => `
+      <tr><td>${s.cover_emoji} ${s.title}</td><td>${s.artist}</td><td>${s.duration_secs}s</td><td>${s.active ? '✓' : '✕'}</td>
+      <td class="admin-action-row">
+        <button class="sv-btn sv-btn-outline sv-btn-sm" onclick='openSongForm(${JSON.stringify(s)})'>Edit</button>
+        <button class="sv-btn sv-btn-danger sv-btn-sm" onclick="deleteSong('${s.id}')">Remove</button>
+      </td></tr>`).join('');
+  } catch (err) { toast(err.message, 'error'); }
+}
+function openSongForm(song) {
+  const s = song || { title:'', artist:'', cover_emoji:'🎵', duration_secs:30 };
+  document.getElementById('modal-content').innerHTML = `
+    <h3>${song ? 'Edit' : 'New'} Song</h3>
+    <div class="sv-form-group"><label>Title</label><input class="sv-input" id="sf-title" value="${s.title}"></div>
+    <div class="sv-form-group"><label>Artist</label><input class="sv-input" id="sf-artist" value="${s.artist}"></div>
+    <div class="sv-form-row">
+      <div class="sv-form-group"><label>Cover Emoji</label><input class="sv-input" id="sf-emoji" value="${s.cover_emoji}"></div>
+      <div class="sv-form-group"><label>Duration (secs)</label><input class="sv-input" type="number" id="sf-duration" value="${s.duration_secs}"></div>
+    </div>
+    <div class="sv-modal-actions">
+      <button class="sv-btn sv-btn-outline flex-1" onclick="closeModal()">Cancel</button>
+      <button class="sv-btn sv-btn-primary flex-1" onclick="saveSong(${s.id ? `'${s.id}'` : null})">Save</button>
+    </div>`;
+  document.getElementById('modal-bg').classList.add('open');
+}
+async function saveSong(id) {
+  const body = { title: document.getElementById('sf-title').value, artist: document.getElementById('sf-artist').value, coverEmoji: document.getElementById('sf-emoji').value, durationSecs: Number(document.getElementById('sf-duration').value) };
+  try {
+    if (id) await api(`/admin/songs/${id}`, { method:'PATCH', body });
+    else await api('/admin/songs', { method:'POST', body });
+    toast('Song saved', 'success'); closeModal(); loadSongs();
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function deleteSong(id) {
+  if (!confirm('Remove this song?')) return;
+  try { await api(`/admin/songs/${id}`, { method:'DELETE' }); toast('Song removed', 'success'); loadSongs(); } catch (err) { toast(err.message, 'error'); }
+}
+
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+async function runRoi(dryRun) {
+  try {
+    const summary = await api(`/admin/roi/run?dryRun=${dryRun}`, { method:'POST' });
+    document.getElementById('roi-result').style.display = 'block';
+    document.getElementById('roi-result').innerHTML = `
+      <div class="sv-card-header"><h3>${dryRun ? 'Dry Run Result' : 'ROI Engine Result'}</h3></div>
+      <div class="sv-stats-grid">
+        <div class="sv-stat"><div class="stat-label">Processed</div><div class="stat-value">${summary.processed}</div></div>
+        <div class="sv-stat green"><div class="stat-label">Paid</div><div class="stat-value">${summary.paid}</div></div>
+        <div class="sv-stat"><div class="stat-label">Deferred (ineligible)</div><div class="stat-value">${summary.deferred}</div></div>
+        <div class="sv-stat gold"><div class="stat-label">Total Paid</div><div class="stat-value">${fmtNaira(summary.totalPaid)}</div></div>
+      </div>`;
+    toast('ROI engine finished', 'success');
+    loadOverview();
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadSettings() {
+  try {
+    const s = await api('/admin/settings');
+    document.getElementById('setting-mode').value = (s.platform_mode || 'sandbox');
+    const pm = { card: true, bank_transfer: true, btc: true, stablecoin: true, ...(s.payment_methods || {}) };
+    document.getElementById('pm-card').checked = !!pm.card;
+    document.getElementById('pm-bank_transfer').checked = !!pm.bank_transfer;
+    document.getElementById('pm-btc').checked = !!pm.btc;
+    document.getElementById('pm-stablecoin').checked = !!pm.stablecoin;
+    const wallets = { btc: '', stablecoin: '', ...(s.crypto_wallets || {}) };
+    document.getElementById('wallet-btc').value = wallets.btc || '';
+    document.getElementById('wallet-stablecoin').value = wallets.stablecoin || '';
+    const smtp = { host: '', port: 587, secure: false, username: '', password: '', fromName: 'Beatcash NG', fromEmail: '', ...(s.smtp_settings || {}) };
+    document.getElementById('smtp-host').value = smtp.host || '';
+    document.getElementById('smtp-port').value = smtp.port || 587;
+    document.getElementById('smtp-username').value = smtp.username || '';
+    document.getElementById('smtp-password').value = ''; // never prefill — see backend note on masking
+    document.getElementById('smtp-password').placeholder = smtp.hasPassword ? '(leave blank to keep current password)' : '(leave blank if not needed)';
+    document.getElementById('smtp-from-name').value = smtp.fromName || '';
+    document.getElementById('smtp-from-email').value = smtp.fromEmail || '';
+    document.getElementById('smtp-secure').checked = !!smtp.secure;
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function saveSettings() {
+  try {
+    await api('/admin/settings/platform_mode', { method:'PUT', body:{ value: document.getElementById('setting-mode').value } });
+    toast('Settings saved', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function savePaymentMethods() {
+  const value = {
+    card: document.getElementById('pm-card').checked,
+    bank_transfer: document.getElementById('pm-bank_transfer').checked,
+    btc: document.getElementById('pm-btc').checked,
+    stablecoin: document.getElementById('pm-stablecoin').checked,
+  };
+  try {
+    await api('/admin/settings/payment_methods', { method:'PUT', body:{ value } });
+    toast('Payment methods updated', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function saveCryptoWallets() {
+  const value = {
+    btc: document.getElementById('wallet-btc').value.trim(),
+    stablecoin: document.getElementById('wallet-stablecoin').value.trim(),
+  };
+  try {
+    await api('/admin/settings/crypto_wallets', { method:'PUT', body:{ value } });
+    toast('Wallet addresses updated', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function saveSmtpSettings() {
+  const value = {
+    host: document.getElementById('smtp-host').value.trim(),
+    port: Number(document.getElementById('smtp-port').value) || 587,
+    secure: document.getElementById('smtp-secure').checked,
+    username: document.getElementById('smtp-username').value.trim(),
+    password: document.getElementById('smtp-password').value,
+    fromName: document.getElementById('smtp-from-name').value.trim(),
+    fromEmail: document.getElementById('smtp-from-email').value.trim(),
+  };
+  try {
+    await api('/admin/settings/smtp_settings', { method:'PUT', body:{ value } });
+    toast('Email settings saved', 'success');
+    loadSettings();
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function sendTestEmail() {
+  try {
+    await api('/admin/settings/smtp-test', { method:'POST' });
+    toast('Test email sent — check your inbox', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadAudit() {
+  try {
+    const rows = await api('/admin/audit-logs');
+    document.getElementById('audit-body').innerHTML = rows.map(a => `
+      <tr><td>${a.admin_name || '—'}</td><td>${a.action}</td><td>${a.target_type || ''} ${a.target_id ? a.target_id.slice(0,8) : ''}</td><td>${fmtDate(a.created_at)}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="text-muted">No actions logged yet</td></tr>';
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+initShell();
+showView('overview');
+</script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Beatcash</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="sv-wrapper">
+  <div class="sv-overlay" id="overlay"></div>
+  <aside class="sv-sidebar" id="sidebar">
+    <div class="sv-logo"><a href="/dashboard.html"><span style="font-family:'Bricolage Grotesque',system-ui,'Segoe UI',Arial,sans-serif;font-weight:800;font-size:1.2rem"><span style="color:var(--gold)">Beat</span>cash</span></a></div>
+    <nav class="sv-nav">
+      <div class="sv-nav-section">Menu</div>
+      <a href="#" class="nav-link active" data-view="overview"><i class="nav-icon">◆</i> Overview</a>
+      <a href="#" class="nav-link" data-view="wallet"><i class="nav-icon">₦</i> Wallet</a>
+      <a href="#" class="nav-link" data-view="plans"><i class="nav-icon">◇</i> Investment Plans</a>
+      <a href="#" class="nav-link" data-view="investments"><i class="nav-icon">▤</i> My Investments</a>
+      <a href="#" class="nav-link" data-view="tasks"><i class="nav-icon">♪</i> Daily Music Tasks</a>
+      <a href="#" class="nav-link" data-view="referrals"><i class="nav-icon">⇄</i> Referrals</a>
+      <a href="#" class="nav-link" data-view="transactions"><i class="nav-icon">≡</i> Transactions</a>
+      <a href="#" class="nav-link" data-view="profile"><i class="nav-icon">●</i> Profile</a>
+    </nav>
+    <div class="sv-sidebar-footer"><a href="#" onclick="logout()">↩ Sign out</a></div>
+  </aside>
+
+  <div class="sv-main">
+    <div class="sv-topbar">
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <button class="hamburger" id="hamburger">☰</button>
+        <span class="topbar-left" id="view-title">Overview</span>
+      </div>
+      <div class="topbar-right">
+        <span class="test-mode-pill">SANDBOX</span>
+        <div class="topbar-user"><div class="topbar-avatar" id="avatar-initials">—</div><span id="topbar-name">—</span></div>
+      </div>
+    </div>
+
+    <div class="sv-content">
+
+      <!-- OVERVIEW -->
+      <section class="view" id="view-overview">
+        <div class="wallet-hero">
+          <div class="wallet-label">Wallet Balance</div>
+          <div class="wallet-amount" id="ov-balance">₦0.00</div>
+          <div class="wallet-row">
+            <div class="wallet-stat"><div class="wl">Total Deposited</div><div class="wv" id="ov-deposited">₦0.00</div></div>
+            <div class="wallet-stat"><div class="wl">Total ROI Earned</div><div class="wv text-green" id="ov-roi">₦0.00</div></div>
+            <div class="wallet-stat"><div class="wl">Referral Earnings</div><div class="wv text-gold" id="ov-referral">₦0.00</div></div>
+            <div class="wallet-stat"><div class="wl">Total Withdrawn</div><div class="wv" id="ov-withdrawn">₦0.00</div></div>
+          </div>
+        </div>
+
+        <div class="task-progress-box" id="ov-task-box">
+          <div class="task-label">
+            <div class="task-title">Today's music task</div>
+            <div class="task-sub" id="ov-task-sub">Loading…</div>
+          </div>
+          <div class="task-dots" id="ov-task-dots"></div>
+        </div>
+
+        <div class="sv-stats-grid">
+          <div class="sv-stat"><div class="stat-label">Active Investments</div><div class="stat-value" id="ov-active-count">0</div></div>
+          <div class="sv-stat gold"><div class="stat-label">Active Capital</div><div class="stat-value" id="ov-active-capital">₦0.00</div></div>
+          <div class="sv-stat gold"><div class="stat-label">Active ROI / Week</div><div class="stat-value" id="ov-active-roi" style="font-size:1.2rem">₦0.00</div><div class="stat-sub">Projected next payout, if today's task is completed</div></div>
+          <div class="sv-stat"><div class="stat-label">Referrals</div><div class="stat-value" id="ov-ref-count">0</div></div>
+        </div>
+        <div class="sv-stats-grid">
+          <div class="sv-stat"><div class="stat-label">Member Since</div><div class="stat-value" id="ov-since" style="font-size:1.1rem">—</div></div>
+          <div class="sv-stat gold"><div class="stat-label">Total ROI Earned To Date</div><div class="stat-value" id="ov-roi-total" style="font-size:1.2rem">₦0.00</div></div>
+        </div>
+
+        <div class="sv-card">
+          <div class="sv-card-header"><h3>Recent Transactions</h3><a href="#" data-view="transactions" class="nav-link" style="padding:0">View all →</a></div>
+          <div class="sv-table-wrap"><table class="sv-table"><thead><tr><th>Type</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody id="ov-txns"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- WALLET -->
+      <section class="view" id="view-wallet" style="display:none">
+        <div class="sv-page-header"><h1>Wallet</h1><p>Deposit funds (sandbox) or request a withdrawal.</p></div>
+
+        <div class="sv-stats-grid">
+          <div class="sv-stat gold"><div class="stat-label">Balance</div><div class="stat-value" id="w-balance">₦0.00</div></div>
+        </div>
+
+        <div class="sv-tabs">
+          <button class="sv-tab active" data-wtab="deposit">Deposit</button>
+          <button class="sv-tab" data-wtab="withdraw">Withdraw</button>
+        </div>
+
+        <div class="sv-tab-content active" id="wtab-deposit">
+          <div class="pm-tabs" id="pm-tabs">
+            <button class="pm-tab active" data-method="card">💳 Card</button>
+            <button class="pm-tab" data-method="bank_transfer">🏦 Bank Transfer</button>
+            <button class="pm-tab" data-method="btc">₿ BTC</button>
+            <button class="pm-tab" data-method="stablecoin">💵 Stablecoin</button>
+          </div>
+          <div id="pm-none-enabled" class="sv-alert sv-alert-warning" style="display:none"><span class="alert-icon">!</span><span>No deposit methods are currently enabled. Please contact support.</span></div>
+
+          <div class="sv-card" id="pm-card-panel">
+            <div class="sv-card-header"><h3>Fund Wallet — Card Payment</h3><span class="test-mode-pill">TEST MODE</span></div>
+            <div class="sv-alert sv-alert-info"><span class="alert-icon">i</span><span>This is a simulated checkout. No real card is charged. Use any card number except <span class="mono">0000 0000 0000 0000</span> (which simulates a decline).</span></div>
+            <form id="deposit-form">
+              <div class="sv-form-group"><label>Amount (₦) <span class="req">*</span></label><input class="sv-input" type="number" min="100" name="amount" placeholder="10000" required></div>
+              <button class="sv-btn sv-btn-primary sv-btn-block" type="submit">Continue to Checkout</button>
+            </form>
+          </div>
+
+          <div class="sv-card" id="pm-bank_transfer-panel" style="display:none">
+            <div class="sv-card-header"><h3>Manual Bank Transfer</h3></div>
+            <div class="sv-alert sv-alert-warning"><span class="alert-icon">!</span><span>Upload proof of payment. Admin will review and credit your wallet.</span></div>
+            <form id="manual-deposit-form">
+              <div class="sv-form-group"><label>Amount (₦) <span class="req">*</span></label><input class="sv-input" type="number" min="100" name="amount" required></div>
+              <div class="sv-form-group"><label>Proof of Payment</label><input class="sv-input" type="file" name="proof" accept="image/*,.pdf"></div>
+              <button class="sv-btn sv-btn-outline sv-btn-block" type="submit">Submit for Review</button>
+            </form>
+          </div>
+
+          <div class="sv-card" id="pm-btc-panel" style="display:none">
+            <div class="sv-card-header"><h3>Fund Wallet — Bitcoin (BTC)</h3></div>
+            <div class="sv-alert sv-alert-warning"><span class="alert-icon">!</span><span>Send BTC to the address below, then submit the amount and (optionally) your transaction hash. Admin will confirm the payment on-chain and credit your wallet — this is not instant.</span></div>
+            <div class="sv-form-group">
+              <label>Send BTC to this address</label>
+              <div class="gap-row">
+                <input class="sv-input flex-1 mono" id="btc-address-display" readonly value="Loading…">
+                <button type="button" class="sv-btn sv-btn-outline" onclick="copyWalletAddress('btc-address-display')">Copy</button>
+              </div>
+            </div>
+            <form id="btc-deposit-form">
+              <div class="sv-form-group"><label>Amount Sent (₦ equivalent) <span class="req">*</span></label><input class="sv-input" type="number" min="100" name="amount" placeholder="10000" required></div>
+              <div class="sv-form-group"><label>Transaction Hash (optional)</label><input class="sv-input" type="text" name="txHash" placeholder="Paste your tx hash for faster review"></div>
+              <button class="sv-btn sv-btn-outline sv-btn-block" type="submit">Submit for Review</button>
+            </form>
+          </div>
+
+          <div class="sv-card" id="pm-stablecoin-panel" style="display:none">
+            <div class="sv-card-header"><h3>Fund Wallet — Stablecoin (USDT)</h3></div>
+            <div class="sv-alert sv-alert-warning"><span class="alert-icon">!</span><span>Send USDT to the address below, then submit the amount and (optionally) your transaction hash. Admin will confirm the payment on-chain and credit your wallet — this is not instant.</span></div>
+            <div class="sv-form-group">
+              <label>Send USDT to this address</label>
+              <div class="gap-row">
+                <input class="sv-input flex-1 mono" id="stablecoin-address-display" readonly value="Loading…">
+                <button type="button" class="sv-btn sv-btn-outline" onclick="copyWalletAddress('stablecoin-address-display')">Copy</button>
+              </div>
+            </div>
+            <form id="stablecoin-deposit-form">
+              <div class="sv-form-group"><label>Amount Sent (₦ equivalent) <span class="req">*</span></label><input class="sv-input" type="number" min="100" name="amount" placeholder="10000" required></div>
+              <div class="sv-form-group"><label>Transaction Hash (optional)</label><input class="sv-input" type="text" name="txHash" placeholder="Paste your tx hash for faster review"></div>
+              <button class="sv-btn sv-btn-outline sv-btn-block" type="submit">Submit for Review</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="sv-tab-content" id="wtab-withdraw">
+          <div class="sv-card">
+            <div class="sv-card-header"><h3>Request Withdrawal</h3></div>
+            <div class="sv-alert sv-alert-info"><span class="alert-icon">i</span><span>Minimum withdrawal ₦500. Funds are held immediately and released once admin approves.</span></div>
+            <form id="withdraw-form">
+              <div class="sv-form-group"><label>Amount (₦) <span class="req">*</span></label><input class="sv-input" type="number" min="500" name="amount" required></div>
+              <div class="sv-form-row">
+                <div class="sv-form-group"><label>Bank Name <span class="req">*</span></label><input class="sv-input" type="text" name="bankName" required></div>
+                <div class="sv-form-group"><label>Account Number <span class="req">*</span></label><input class="sv-input" type="text" name="accountNumber" required></div>
+              </div>
+              <div class="sv-form-group"><label>Account Name <span class="req">*</span></label><input class="sv-input" type="text" name="accountName" required></div>
+              <button class="sv-btn sv-btn-danger sv-btn-block" type="submit">Request Withdrawal</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLANS -->
+      <section class="view" id="view-plans" style="display:none">
+        <div class="sv-page-header"><h1>Investment Plans</h1><p>Pick a plan and invest from your wallet balance.</p></div>
+        <div class="sv-plans-grid" id="plans-grid"><div class="empty-state">Loading…</div></div>
+      </section>
+
+      <!-- INVESTMENTS -->
+      <section class="view" id="view-investments" style="display:none">
+        <div class="sv-page-header"><h1>My Investments</h1><p>Track ROI progress on each active investment.</p></div>
+        <div class="sv-table-wrap"><table class="sv-table">
+          <thead><tr><th>Plan</th><th>Amount</th><th>Weekly ROI</th><th>Active ROI (₦/wk)</th><th>Weeks Paid</th><th>Next Payout</th><th>Status</th></tr></thead>
+          <tbody id="investments-body"></tbody>
+        </table></div>
+      </section>
+
+      <!-- TASKS -->
+      <section class="view" id="view-tasks" style="display:none">
+        <div class="sv-page-header"><h1>Daily Music Tasks</h1><p>Listen to your required songs each day to stay eligible for weekly ROI.</p></div>
+        <div class="task-progress-box" id="task-progress-box">
+          <div class="task-label"><div class="task-title" id="task-title">—</div><div class="task-sub" id="task-sub">—</div></div>
+          <div class="task-dots" id="task-dots"></div>
+        </div>
+        <div id="songs-list"></div>
+      </section>
+
+      <!-- REFERRALS -->
+      <section class="view" id="view-referrals" style="display:none">
+        <div class="sv-page-header"><h1>Referrals</h1><p>Earn a commission when someone you refer makes their first deposit.</p></div>
+        <div class="sv-card mb-2">
+          <div class="sv-card-header"><h3>Your Referral Link</h3></div>
+          <div class="gap-row">
+            <input class="sv-input flex-1" id="ref-link" readonly>
+            <button class="sv-btn sv-btn-primary" onclick="copyRefLink()">Copy</button>
+          </div>
+        </div>
+        <div class="sv-stats-grid">
+          <div class="sv-stat"><div class="stat-label">Total Referred</div><div class="stat-value" id="ref-count">0</div></div>
+          <div class="sv-stat gold"><div class="stat-label">Total Earned</div><div class="stat-value" id="ref-earned">₦0.00</div></div>
+        </div>
+        <div class="sv-table-wrap"><table class="sv-table"><thead><tr><th>Name</th><th>Joined</th><th>Status</th><th>Bonus</th></tr></thead><tbody id="ref-body"></tbody></table></div>
+      </section>
+
+      <!-- TRANSACTIONS -->
+      <section class="view" id="view-transactions" style="display:none">
+        <div class="sv-page-header"><h1>Transactions</h1><p>Full history of deposits, withdrawals, ROI and referral payouts.</p></div>
+        <div class="sv-table-wrap"><table class="sv-table"><thead><tr><th>Reference</th><th>Type</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead><tbody id="txns-body"></tbody></table></div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="view" id="view-profile" style="display:none">
+        <div class="sv-page-header"><h1>Profile</h1></div>
+        <div class="sv-card" style="max-width:480px">
+          <div class="sv-form-group"><label>Full Name</label><input class="sv-input" id="p-name" disabled></div>
+          <div class="sv-form-group"><label>Email</label><input class="sv-input" id="p-email" disabled></div>
+          <div class="sv-form-group"><label>Referral Code</label><input class="sv-input" id="p-refcode" disabled></div>
+          <div class="sv-form-group"><label>Member Since</label><input class="sv-input" id="p-since" disabled></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+<div id="sv-toast"></div>
+
+<!-- SANDBOX CHECKOUT MODAL -->
+<div class="sv-modal-bg" id="pg-modal-bg">
+  <div class="pg-modal">
+    <div class="pg-header">
+      <div class="pg-brand">💳 Beatcash Pay</div>
+      <div style="display:flex;align-items:center;gap:0.5rem">
+        <span class="pg-test-badge">TEST MODE</span>
+        <button class="pg-close" onclick="closeCheckout()">✕</button>
+      </div>
+    </div>
+    <div class="pg-body" id="pg-body"></div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script>
+if (!requireLogin()) { }
+const user = Auth.getUser();
+
+function initShell() {
+  document.getElementById('topbar-name').textContent = user.full_name || user.email;
+  document.getElementById('avatar-initials').textContent = (user.full_name || user.email || '?').slice(0,2).toUpperCase();
+  document.getElementById('hamburger').addEventListener('click', () => { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('open'); });
+  document.getElementById('overlay').addEventListener('click', () => { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('open'); });
+
+  document.querySelectorAll('.nav-link[data-view]').forEach(a => {
+    a.addEventListener('click', (e) => { e.preventDefault(); showView(a.dataset.view); });
+  });
+}
+
+const titles = { overview: 'Overview', wallet: 'Wallet', plans: 'Investment Plans', investments: 'My Investments', tasks: 'Daily Music Tasks', referrals: 'Referrals', transactions: 'Transactions', profile: 'Profile' };
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+  document.getElementById(`view-${name}`).style.display = 'block';
+  document.querySelectorAll('.nav-link[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === name));
+  document.getElementById('view-title').textContent = titles[name] || name;
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+  const loaders = { overview: loadOverview, wallet: loadWallet, plans: loadPlans, investments: loadInvestments, tasks: loadTasks, referrals: loadReferrals, transactions: loadTransactions, profile: loadProfile };
+  if (loaders[name]) loaders[name]();
+}
+
+function badgeForStatus(s) {
+  const map = { completed: 'success', approved: 'success', paid: 'success', pending: 'warning', rejected: 'danger', failed: 'danger', active: 'info' };
+  return `<span class="sv-badge ${map[s] || 'muted'}">${s}</span>`;
+}
+
+async function loadOverview() {
+  try {
+    const w = await api('/user/wallet');
+    document.getElementById('ov-balance').textContent = fmtNaira(w.balance);
+    document.getElementById('ov-deposited').textContent = fmtNaira(w.total_deposited);
+    document.getElementById('ov-roi').textContent = fmtNaira(w.total_roi_earned);
+    document.getElementById('ov-referral').textContent = fmtNaira(w.total_referral_earned);
+    document.getElementById('ov-withdrawn').textContent = fmtNaira(w.total_withdrawn);
+
+    const invs = await api('/user/investments');
+    const active = invs.filter(i => i.status === 'active');
+    document.getElementById('ov-active-count').textContent = active.length;
+    document.getElementById('ov-active-capital').textContent = fmtNaira(active.reduce((s,i) => s + Number(i.amount), 0));
+    const activeRoiPerWeek = active.reduce((s,i) => s + (Number(i.amount) * Number(i.weekly_roi_pct) / 100), 0);
+    document.getElementById('ov-active-roi').textContent = fmtNaira(activeRoiPerWeek);
+    document.getElementById('ov-roi-total').textContent = fmtNaira(w.total_roi_earned);
+
+    const refs = await api('/user/referrals');
+    document.getElementById('ov-ref-count').textContent = refs.totalReferred;
+
+    const me = await api('/auth/me');
+    document.getElementById('ov-since').textContent = fmtDate(me.created_at);
+
+    const songs = await api('/user/songs');
+    document.getElementById('ov-task-sub').textContent = `${songs.completedToday} of ${songs.requiredToday} songs completed today`;
+    document.getElementById('ov-task-dots').innerHTML = Array.from({length: songs.requiredToday}).map((_,i) => `<span class="task-dot ${i < songs.completedToday ? 'done' : 'active'}"></span>`).join('');
+
+    const txns = await api('/user/transactions');
+    document.getElementById('ov-txns').innerHTML = txns.slice(0,6).map(t => `<tr><td style="text-transform:capitalize">${t.type.replace('_',' ')}</td><td>${fmtNaira(t.amount)}</td><td>${badgeForStatus(t.status)}</td><td>${fmtDate(t.created_at)}</td></tr>`).join('') || '<tr><td colspan="4" class="text-muted">No transactions yet</td></tr>';
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadWallet() {
+  try {
+    const w = await api('/user/wallet');
+    document.getElementById('w-balance').textContent = fmtNaira(w.balance);
+  } catch (err) { toast(err.message, 'error'); }
+  try {
+    const { methods, wallets } = await api('/user/payment-methods');
+    applyPaymentMethods(methods);
+    document.getElementById('btc-address-display').value = (wallets && wallets.btc) || 'Not configured yet — contact admin';
+    document.getElementById('stablecoin-address-display').value = (wallets && wallets.stablecoin) || 'Not configured yet — contact admin';
+  } catch (err) { /* if this fails, leave the default (card) panel visible */ }
+}
+
+function copyWalletAddress(inputId) {
+  const el = document.getElementById(inputId);
+  el.select();
+  navigator.clipboard?.writeText(el.value).then(() => toast('Address copied', 'success')).catch(() => {});
+}
+
+function applyPaymentMethods(methods) {
+  const tabs = document.querySelectorAll('#pm-tabs .pm-tab');
+  let anyEnabled = false;
+  let firstEnabled = null;
+  tabs.forEach(tab => {
+    const enabled = !!methods[tab.dataset.method];
+    tab.style.display = enabled ? '' : 'none';
+    if (enabled) { anyEnabled = true; if (!firstEnabled) firstEnabled = tab; }
+  });
+  document.getElementById('pm-none-enabled').style.display = anyEnabled ? 'none' : 'block';
+  const currentActive = document.querySelector('#pm-tabs .pm-tab.active');
+  if (!currentActive || currentActive.style.display === 'none') {
+    if (firstEnabled) selectPaymentMethod(firstEnabled);
+  }
+}
+
+function selectPaymentMethod(tab) {
+  document.querySelectorAll('#pm-tabs .pm-tab').forEach(b => b.classList.toggle('active', b === tab));
+  ['card', 'bank_transfer', 'btc', 'stablecoin'].forEach(m => {
+    document.getElementById(`pm-${m}-panel`).style.display = (m === tab.dataset.method) ? '' : 'none';
+  });
+}
+document.querySelectorAll('#pm-tabs .pm-tab').forEach(btn => {
+  btn.addEventListener('click', () => selectPaymentMethod(btn));
+});
+
+document.querySelectorAll('#view-wallet .sv-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#view-wallet .sv-tab').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#view-wallet .sv-tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById(`wtab-${btn.dataset.wtab}`).classList.add('active');
+  });
+});
+
+let pendingDepositRef = null, pendingDepositAmount = 0;
+document.getElementById('deposit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const amount = new FormData(e.target).get('amount');
+  try {
+    const res = await api('/user/wallet/deposit/sandbox/initiate', { method: 'POST', body: { amount } });
+    pendingDepositRef = res.reference; pendingDepositAmount = res.amount;
+    openCheckout(res.amount);
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+document.getElementById('manual-deposit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await api('/user/wallet/deposit/manual', { method: 'POST', isForm: true, body: fd });
+    toast('Submitted for admin review', 'success');
+    e.target.reset();
+    loadWallet();
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+document.getElementById('btc-deposit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await api('/user/wallet/deposit/crypto', { method: 'POST', body: { amount: fd.get('amount'), txHash: fd.get('txHash'), method: 'btc' } });
+    toast('BTC deposit submitted for admin review', 'success');
+    e.target.reset();
+    loadWallet();
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+document.getElementById('stablecoin-deposit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await api('/user/wallet/deposit/crypto', { method: 'POST', body: { amount: fd.get('amount'), txHash: fd.get('txHash'), method: 'stablecoin' } });
+    toast('Stablecoin deposit submitted for admin review', 'success');
+    e.target.reset();
+    loadWallet();
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+document.getElementById('withdraw-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  try {
+    await api('/user/wallet/withdraw', { method: 'POST', body: {
+      amount: fd.get('amount'), bankName: fd.get('bankName'), accountNumber: fd.get('accountNumber'), accountName: fd.get('accountName'),
+    }});
+    toast('Withdrawal request submitted', 'success');
+    e.target.reset();
+    loadWallet();
+  } catch (err) { toast(err.message, 'error'); }
+});
+
+function openCheckout(amount) {
+  document.getElementById('pg-body').innerHTML = `
+    <div class="pg-amount-row"><div class="pg-amt">${fmtNaira(amount)}</div><div class="pg-to">to Beatcash Wallet (sandbox)</div></div>
+    <div class="pg-field"><label>Card Number</label><input id="pg-card" placeholder="4242 4242 4242 4242" maxlength="19"></div>
+    <div class="pg-row2">
+      <div class="pg-field"><label>Expiry</label><input id="pg-exp" placeholder="12/29" maxlength="5"></div>
+      <div class="pg-field"><label>CVV</label><input id="pg-cvv" placeholder="123" maxlength="3"></div>
+    </div>
+    <button class="pg-pay-btn" onclick="submitCheckout()">Pay ${fmtNaira(amount)}</button>
+    <div class="pg-secure-note">🔒 Sandbox checkout — no real transaction occurs.</div>`;
+  document.getElementById('pg-modal-bg').classList.add('open');
+}
+function closeCheckout() { document.getElementById('pg-modal-bg').classList.remove('open'); }
+
+async function submitCheckout() {
+  const card = document.getElementById('pg-card').value;
+  document.getElementById('pg-body').innerHTML = `<div class="pg-processing"><div class="pg-spinner"></div><div>Processing sandbox payment…</div></div>`;
+  try {
+    await new Promise(r => setTimeout(r, 1200));
+    await api('/user/wallet/deposit/sandbox/confirm', { method: 'POST', body: { reference: pendingDepositRef, cardNumber: card } });
+    document.getElementById('pg-body').innerHTML = `<div class="pg-success"><div class="pg-success-icon">✓</div><h3 style="margin-bottom:0.4rem">Payment Successful</h3><p style="color:#777;font-size:0.85rem">${fmtNaira(pendingDepositAmount)} added to your wallet.</p></div>`;
+    setTimeout(() => { closeCheckout(); loadWallet(); loadOverview(); }, 1600);
+  } catch (err) {
+    document.getElementById('pg-body').innerHTML = `<div class="pg-success"><div class="pg-success-icon" style="background:#fde8e8;color:#c0392b">✕</div><h3 style="margin-bottom:0.4rem">Payment Failed</h3><p style="color:#777;font-size:0.85rem">${err.message}</p></div><button class="pg-pay-btn" style="background:#333" onclick="closeCheckout()">Close</button>`;
+  }
+}
+
+async function loadPlans() {
+  const icons = { Starter: '✨', Growth: '🚀', Elite: '💎' };
+  try {
+    const plans = await api('/user/plans');
+    document.getElementById('plans-grid').innerHTML = plans.map(p => `
+      <div class="sv-plan-card ${p.is_featured ? 'featured' : ''}">
+        ${p.is_featured ? '<div class="plan-badge">⭐ Popular</div>' : ''}
+        <div style="font-size:2rem;margin-bottom:0.5rem">${icons[p.name] || '🎵'}</div>
+        <div class="plan-name">${p.name}</div>
+        <div class="plan-roi">${Number(p.weekly_roi_pct)}<span>% / week</span></div>
+        <div class="plan-range">${fmtNaira(p.min_amount)} — ${p.max_amount ? fmtNaira(p.max_amount) : '∞'}</div>
+        <ul class="plan-features">
+          <li><span class="f-icon">✓</span> ${p.songs_per_day} song(s)/day</li>
+          <li><span class="f-icon">✓</span> ${p.duration_weeks} week cycle</li>
+          <li><span class="f-icon">✓</span> Referral commissions</li>
+        </ul>
+        <button class="sv-btn sv-btn-primary sv-btn-block" onclick="investPrompt('${p.id}','${p.name}',${p.min_amount},${p.max_amount||'null'})">Invest Now</button>
+      </div>`).join('');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function investPrompt(planId, name, min, max) {
+  const amount = prompt(`Invest in ${name}\nMin: ₦${min}${max ? ' · Max: ₦'+max : ''}\n\nEnter amount (₦):`);
+  if (!amount) return;
+  try {
+    await api('/user/investments', { method: 'POST', body: { planId, amount } });
+    toast(`Invested in ${name}!`, 'success');
+    showView('investments');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadInvestments() {
+  try {
+    const rows = await api('/user/investments');
+    document.getElementById('investments-body').innerHTML = rows.map(i => `
+      <tr><td>${i.plan_name}</td><td>${fmtNaira(i.amount)}</td><td>${Number(i.weekly_roi_pct)}%</td>
+      <td class="text-gold">${i.status === 'active' ? fmtNaira(Number(i.amount) * Number(i.weekly_roi_pct) / 100) : '—'}</td>
+      <td>${i.weeks_paid}/${i.duration_weeks}</td><td>${fmtDate(i.next_payout_date)}</td><td>${badgeForStatus(i.status)}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="text-muted">No investments yet — visit Investment Plans to get started.</td></tr>';
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadTasks() {
+  try {
+    const data = await api('/user/songs');
+    document.getElementById('task-title').textContent = data.eligibleToday ? "Today's task complete ✓" : "Today's task in progress";
+    document.getElementById('task-sub').textContent = `${data.completedToday} of ${data.requiredToday} songs completed`;
+    document.getElementById('task-dots').innerHTML = Array.from({length: data.requiredToday}).map((_,i) => `<span class="task-dot ${i < data.completedToday ? 'done' : 'active'}"></span>`).join('');
+    document.getElementById('songs-list').innerHTML = data.songs.map(s => `
+      <div class="sv-music-card ${s.completedToday ? 'playing' : ''}">
+        <div class="song-cover">${s.cover_emoji || '🎵'}</div>
+        <div class="song-info">
+          <div class="song-title">${s.title}</div>
+          <div class="song-artist">${s.artist}</div>
+        </div>
+        ${s.completedToday
+          ? '<span class="song-counted-badge">✓ Counted today</span>'
+          : `<button class="play-btn" onclick="playSong('${s.id}', this)">▶</button>`}
+      </div>`).join('');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function playSong(songId, btn) {
+  btn.disabled = true;
+  btn.innerHTML = '…';
+  await new Promise(r => setTimeout(r, 1500)); // simulate listening duration
+  try {
+    await api('/user/songs/listen', { method: 'POST', body: { songId } });
+    toast('Listen counted towards today\'s task!', 'success');
+    loadTasks();
+    loadOverview();
+  } catch (err) {
+    toast(err.message, 'error');
+    btn.disabled = false; btn.innerHTML = '▶';
+  }
+}
+
+async function loadReferrals() {
+  try {
+    const data = await api('/user/referrals');
+    document.getElementById('ref-link').value = `${window.location.origin}/login.html?tab=register&ref=${data.referralCode}`;
+    document.getElementById('ref-count').textContent = data.totalReferred;
+    document.getElementById('ref-earned').textContent = fmtNaira(data.totalEarned);
+    document.getElementById('ref-body').innerHTML = data.referrals.map(r => `
+      <tr><td>${r.full_name}</td><td>${fmtDate(r.joined_at)}</td><td>${badgeForStatus(r.status)}</td><td>${fmtNaira(r.bonus_paid)}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="text-muted">No referrals yet — share your link!</td></tr>';
+  } catch (err) { toast(err.message, 'error'); }
+}
+function copyRefLink() { navigator.clipboard.writeText(document.getElementById('ref-link').value); toast('Referral link copied', 'success'); }
+
+async function loadTransactions() {
+  try {
+    const rows = await api('/user/transactions');
+    document.getElementById('txns-body').innerHTML = rows.map(t => `
+      <tr><td class="mono" style="font-size:0.78rem">${t.reference || '—'}</td><td style="text-transform:capitalize">${t.type.replace('_',' ')}</td>
+      <td>${fmtNaira(t.amount)}</td><td style="text-transform:capitalize">${(t.method||'').replace('_',' ')}</td><td>${badgeForStatus(t.status)}</td><td>${fmtDate(t.created_at)}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="text-muted">No transactions yet</td></tr>';
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+async function loadProfile() {
+  try {
+    const me = await api('/auth/me');
+    document.getElementById('p-name').value = me.full_name;
+    document.getElementById('p-email').value = me.email;
+    document.getElementById('p-refcode').value = me.referral_code;
+    document.getElementById('p-since').value = fmtDate(me.created_at);
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+initShell();
+showView('overview');
+</script>
+</body>
+</html>
