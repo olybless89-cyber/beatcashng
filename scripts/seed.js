@@ -60,6 +60,14 @@ async function seed() {
     `INSERT INTO settings (key, value) VALUES ('payment_methods', '{"card":true,"bank_transfer":true,"btc":true,"stablecoin":true}')
      ON CONFLICT (key) DO NOTHING`
   );
+  // Legacy installs stored the card toggle as "sandbox_card" — rename it so
+  // an existing live database keeps the admin's on/off choice.
+  await query(
+    `UPDATE settings
+     SET value = (value - 'sandbox_card') || jsonb_build_object('card', value->'sandbox_card'),
+         updated_at = now()
+     WHERE key = 'payment_methods' AND value ? 'sandbox_card'`
+  );
   await query(
     `INSERT INTO settings (key, value) VALUES ('crypto_wallets', '{"btc":"","stablecoin":""}')
      ON CONFLICT (key) DO NOTHING`
