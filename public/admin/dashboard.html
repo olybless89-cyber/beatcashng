@@ -239,6 +239,29 @@
         </div>
 
         <div class="sv-card" style="max-width:520px">
+          <div class="sv-card-header"><h3>Bank Account (Receiving)</h3></div>
+          <div class="sv-form-hint mb-2" style="margin-top:0">
+            Users see these details on the Bank Transfer deposit tab so they can
+            transfer funds to this account, then upload proof of payment.
+          </div>
+
+          <div class="sv-form-group">
+            <label>Account Number</label>
+            <input class="sv-input" id="bank-account-number" placeholder="6504736034">
+          </div>
+          <div class="sv-form-group">
+            <label>Account Name</label>
+            <input class="sv-input" id="bank-account-name" placeholder="Amadu Abdulfata">
+          </div>
+          <div class="sv-form-group">
+            <label>Bank Name</label>
+            <input class="sv-input" id="bank-bank-name" placeholder="Providus Bank">
+          </div>
+
+          <button class="sv-btn sv-btn-primary mt-2" onclick="saveBankAccount()">Save Bank Account</button>
+        </div>
+
+        <div class="sv-card" style="max-width:520px">
           <div class="sv-card-header"><h3>Email &amp; Notifications</h3></div>
           <div class="sv-form-hint" style="margin-top:0">
             Beatcash uses its own built-in webmail — no external email provider needed.
@@ -687,6 +710,10 @@ async function loadSettings() {
     const wallets = { btc: '', stablecoin: '', ...(s.crypto_wallets || {}) };
     document.getElementById('wallet-btc').value = wallets.btc || '';
     document.getElementById('wallet-stablecoin').value = wallets.stablecoin || '';
+    const bank = { bank_name: 'Providus Bank', account_number:'6504736034', account_name:'Amadu Abdulfata', ...(s.bank_account || {}) };
+    document.getElementById('bank-account-number').value = bank.account_number || '';
+    document.getElementById('bank-account-name').value = bank.account_name || '';
+    document.getElementById('bank-bank-name').value = bank.bank_name || '';
   } catch (err) { toast(err.message, 'error'); }
 }
 async function savePaymentMethods() {
@@ -709,6 +736,17 @@ async function saveCryptoWallets() {
   try {
     await api('/admin/settings/crypto_wallets', { method:'PUT', body:{ value } });
     toast('Wallet addresses updated', 'success');
+  } catch (err) { toast(err.message, 'error'); }
+}
+async function saveBankAccount() {
+  const value = {
+    account_number: document.getElementById('bank-account-number').value.trim(),
+    account_name: document.getElementById('bank-account-name').value.trim(),
+    bank_name: document.getElementById('bank-bank-name').value.trim(),
+  };
+  try {
+    await api('/admin/settings/bank_account', { method:'PUT', body:{ value } });
+    toast('Bank account updated', 'success');
   } catch (err) { toast(err.message, 'error'); }
 }
 async function loadAudit() {

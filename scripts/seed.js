@@ -74,8 +74,28 @@ async function seed() {
   const demo = await query(`DELETE FROM users WHERE email = 'demo@beatcash.ng' RETURNING id`);
   if (demo.rows.length) console.log('• Removed legacy demo account (demo@beatcash.ng).');
   await query(
-    `INSERT INTO settings (key, value) VALUES ('crypto_wallets', '{"btc":"","stablecoin":""}')
+    `INSERT INTO settings (key, value) VALUES ('crypto_wallets', '{"btc":"","stablecoin":"0xEA0514F043705804011d01e8eF3645d04bfcB259"}')
      ON CONFLICT (key) DO NOTHING`
+  );
+  // Fill the stablecoin receiving address if the key exists but the value is empty(no admin-set address yet) — never overwrite a real address.
+  await query(
+    `UPDATE settings
+     SET value = jsonb_set(value, '{stablecoin}', '"0xEA0514F043705804011d01e8eF3645d04bfcB259"', true),
+         updated_at = now()
+     WHERE key = 'crypto_wallets'
+       AND (value->>'stablecoin' IS NULL OR value->>'stablecoin' = '')`
+  );
+  await query(
+    `INSERT INTO settings (key, value) VALUES ('bank_account', '{"bank_name":"Providus Bank","account_number":"6504736034","account_name":"Amadu Abdulfata"}')
+     ON CONFLICT (key) DO NOTHING`
+  );
+  await query(
+    `UPDATE settings
+     SET value = jsonb_set(value, '{account_number}', '"6504736034"', true)
+         || jsonb_build_object('bank_name', COALESCE(value->>'bank_name', 'Providus Bank'), 'account_name', COALESCE(value->>'account_name', 'Amadu Abdulfata')),
+         updated_at = now()
+     WHERE key = 'bank_account'
+       AND (value->>'account_number' IS NULL OR value->>'account_number' = '')`
   );
 
   console.log('\nSeed complete.');

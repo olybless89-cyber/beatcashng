@@ -19,10 +19,14 @@ admin pastes a receiving wallet address in Settings, the user sends funds
 and submits the amount + an optional tx hash, and it lands in the same
 Deposits review queue as bank transfer). Admin → Settings → Payment Methods
 has an on/off toggle for each; Admin → Settings → Crypto Wallet Addresses is
-where you paste the BTC/USDT addresses users will see. Disabling a method
-immediately removes its tab from the user Wallet page and blocks the
-corresponding API route (403) even if a request is sent directly. Both are
-stored as JSONB rows in `settings` (`payment_methods`, `crypto_wallets`).
+where you paste the BTC/USDT addresses users will see (USDT defaults to the
+Beatcash ETH-network address unless changed); Admin → Settings → Bank Account
+(Receiving) is where you set the account number/name/bank users see on the
+Bank Transfer tab (defaults: 6504736034 · Amadu Abdulfata · Providus
+Bank). Disabling a method immediately removes its tab from the user Wallet
+page and blocks the corresponding API route (403) even if a request is sent
+directly. All are stored as JSONB rows in `settings` (`payment_methods`,
+`crypto_wallets`, `bank_account`).
 
 **Email & notifications (built-in webmail):** the platform has its own mail
 system — no external email provider is used or required. Every message is a
@@ -128,8 +132,10 @@ CREATE DATABASE beatcash OWNER beatcash;
    first) — as admin you can disable any of the four from
    **Settings → Payment Methods** and confirm the matching tab disappears
    from this page.
-2a. As admin, go to **Settings → Crypto Wallet Addresses** and paste a BTC
-    and/or USDT address.
+2a. As admin, go to **Settings → Crypto Wallet Addresses** to review/change
+    the default USDT (ETH network) address or paste a BTC address, and
+    **Settings → Bank Account (Receiving)** to edit the account number/name/bank
+    users see on the Bank Transfer tab (both come pre-filled with defaults).
 3. Go to **Investment Plans**, invest an amount inside a plan's range. Wallet
    balance is debited (checked atomically inside the DB transaction), an
    `investments` row is created with `next_payout_date = today + 7 days`,

@@ -13,6 +13,13 @@ const DEFAULT_PAYMENT_METHODS = { card: true, bank_transfer: true, btc: true, st
 const METHOD_LABELS = { card: 'Card payment', bank_transfer: 'Bank transfer', btc: 'Bitcoin (BTC)', stablecoin: 'Stablecoin (USDT)' };
 const CRYPTO_METHODS = ['btc', 'stablecoin'];
 const DEFAULT_CRYPTO_WALLETS = { btc: '', stablecoin: '' };
+const DEFAULT_BANK_ACCOUNT = { bank_name: 'Providus Bank', account_number: '6504736034', account_name: 'Amadu Abdulfata' };
+
+async function getBankAccountSettings() {
+  const { rows } = await query(`SELECT value FROM settings WHERE key = 'bank_account'`);
+  if (!rows.length) return { ...DEFAULT_BANK_ACCOUNT };
+  return { ...DEFAULT_BANK_ACCOUNT, ...rows[0].value };
+}
 
 async function getPaymentMethodSettings() {
   const { rows } = await query(`SELECT value FROM settings WHERE key = 'payment_methods'`);
@@ -29,7 +36,8 @@ async function getCryptoWalletSettings() {
 exports.getPaymentMethods = async (req, res) => {
   const methods = await getPaymentMethodSettings();
   const wallets = await getCryptoWalletSettings();
-  return ok(res, { methods, wallets });
+  const bank = await getBankAccountSettings();
+  return ok(res, { methods, wallets, bank });
 };
 
 // ── DEPOSITS ─────────────────────────────────────────────────────────

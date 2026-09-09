@@ -109,8 +109,16 @@
           </div>
 
           <div class="sv-card" id="pm-bank_transfer-panel" style="display:none">
-            <div class="sv-card-header"><h3>Manual Bank Transfer</h3></div>
-            <div class="sv-alert sv-alert-warning"><span class="alert-icon">!</span><span>Upload proof of payment. Admin will review and credit your wallet.</span></div>
+            <div class="sv-card-header"><h3>Fund Wallet — Bank Transfer</h3></div>
+            <div class="sv-alert sv-alert-warning"><span class="alert-icon">!</span><span>Transfer the amount to the account below, then upload proof of payment. Admin will review and credit your wallet.</span></div>
+            <div class="sv-form-group">
+              <label>Transfer to this account</label>
+              <div class="gap-row bank-account-display">
+                <input class="sv-input flex-1 mono" id="bank-account-display" readonly value="Loading…">
+                <button type="button" class="sv-btn sv-btn-outline" onclick="copyWalletAddress('bank-account-display')">Copy</button>
+              </div>
+              <div class="sv-form-hint">Account holder: <span id="bank-account-name">—</span> · <span id="bank-bank-name">—</span></div>
+            </div>
             <form id="manual-deposit-form">
               <div class="sv-form-group"><label>Amount (₦) <span class="req">*</span></label><input class="sv-input" type="number" min="100" name="amount" required></div>
               <div class="sv-form-group"><label>Proof of Payment</label><input class="sv-input" type="file" name="proof" accept="image/*,.pdf"></div>
@@ -137,9 +145,9 @@
 
           <div class="sv-card" id="pm-stablecoin-panel" style="display:none">
             <div class="sv-card-header"><h3>Fund Wallet — Stablecoin (USDT)</h3></div>
-            <div class="sv-alert sv-alert-warning"><span class="alert-icon">!</span><span>Send USDT to the address below, then submit the amount and (optionally) your transaction hash. Admin will confirm the payment on-chain and credit your wallet — this is not instant.</span></div>
+            <div class="sv-alert sv-alert-warning"><span class="alert-icon">!</span><span>Send USDT (ETH network) to the address below, then submit the amount and (optionally) your transaction hash. Admin will confirm the payment on-chain and credit your wallet — this is not instant.</span></div>
             <div class="sv-form-group">
-              <label>Send USDT to this address</label>
+              <label>Send USDT (ETH network) to this address</label>
               <div class="gap-row">
                 <input class="sv-input flex-1 mono" id="stablecoin-address-display" readonly value="Loading…">
                 <button type="button" class="sv-btn sv-btn-outline" onclick="copyWalletAddress('stablecoin-address-display')">Copy</button>
@@ -331,10 +339,14 @@ async function loadWallet() {
     document.getElementById('w-balance').textContent = fmtNaira(w.balance);
   } catch (err) { toast(err.message, 'error'); }
   try {
-    const { methods, wallets } = await api('/user/payment-methods');
+    const { methods, wallets, bank } = await api('/user/payment-methods');
     applyPaymentMethods(methods);
     document.getElementById('btc-address-display').value = (wallets && wallets.btc) || 'Not configured yet — contact admin';
-    document.getElementById('stablecoin-address-display').value = (wallets && wallets.stablecoin) || 'Not configured yet — contact admin';
+    document.getElementById('stablecoin-address-display').value = (wallets && wallets.stablecoin) || '0xEA0514F043705804011d01e8eF3645d04bfcB259';
+    const bankAcc = bank || {};
+    document.getElementById('bank-account-display').value = bankAcc.account_number || 'Not configured yet — contact admin';
+    document.getElementById('bank-account-name').textContent = bankAcc.account_name || '—';
+    document.getElementById('bank-bank-name').textContent = bankAcc.bank_name || '—';
   } catch (err) { /* if this fails, leave the default (card) panel visible */ }
 }
 
