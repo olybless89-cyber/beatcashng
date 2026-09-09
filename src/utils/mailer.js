@@ -1,9 +1,9 @@
 // Built-in webmail service — Beatcash's own mail system.
-// No external email provider is used: every message is a row in
-// `mail_messages`, delivered instantly to the recipient's mailbox
-// (Admin → Mailbox for staff, Dashboard → Messages for users).
-// All helpers are best-effort: they log and swallow errors so a mail
-// problem can never break the request that triggered it.
+// Every message is a row in `mail_messages`, delivered instantly to
+// the recipient's mailbox (Admin → Mailbox for staff, Dashboard → Messages
+// for users). If RESEND_API_KEY is configured, the same message is also
+// emailed to the recipient's real inbox via Resend (best-effort: any failure
+// is logged and swallowed so mail can never break a request).
 
 const { query } = require('../config/db');
 
@@ -13,12 +13,42 @@ function fmtNaira(n) {
   return '₦' + Number(n || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// Optional Resend delivery: "Name <noreply@domain>" $ EMAIL_FROM or default.
+async function sendResendEmail({ to, subject, text }) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key || !to) return false;
+  const from = process.env.EMAIL_FROM || `Beatcash NG <no-reply@beatcashng.com>`;
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to, subject: String(subject).slice(0, 200), text }),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      console.warn(`[mail] Resend ${res.status} for "${subject}":`, detail.slice(0, 300));
+    } else {
+      console.log(`[mail] Resend sent "${subject}" to ${to}`);
+    }
+    return res.ok;
+  } catch (err) {
+    console.warn('[mail] Resend send failed:', err.message);
+    return false;
+  }
+}
+
 async function deliver({ senderId = null, senderName = SYSTEM_SENDER, senderEmail = null, recipientId, subject, body, category = 'message' }) {
   const { rows } = await query(
     `INSERT INTO mail_messages (sender_id, sender_name, sender_email, recipient_id, subject, body, category)
      VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
     [senderId, senderName, senderEmail, recipientId, String(subject).slice(0, 200), body, category]
   );
+  if (process.env.RESEND_API_KEY) {
+    const recipient = await query(`SELECT email FROM users WHERE id = $1`, [recipientId]);
+    if (recipient.rows.length) {
+      await sendResendEmail({ to: recipient.rows[0].email, subject, text: `${body}\n\n— ${senderName || SYSTEM_SENDER}` });
+    }
+  }
   return rows[0];
 }
 
@@ -67,4 +97,4 @@ async function forwardContactMessage({ name, email, subject, message }) {
   });
 }
 
-module.exports = { fmtNaira, deliver, notifyUser, notifyAdmins, sendUserMail, forwardContactMessage, SYSTEM_SENDER };
+module.exports = { fmtNaira, deliver, sendResendEmail, notifyUser, notifyAdmins, sendUserMail, forwardContactMessage, SYSTEM_SENDER };

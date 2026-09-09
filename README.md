@@ -28,18 +28,23 @@ page and blocks the corresponding API route (403) even if a request is sent
 directly. All are stored as JSONB rows in `settings` (`payment_methods`,
 `crypto_wallets`, `bank_account`).
 
-**Email & notifications (built-in webmail):** the platform has its own mail
-system — no external email provider is used or required. Every message is a
-row in the `mail_messages` table and is delivered instantly:
+**Email & notifications (built-in webmail + optional Resend):)** the platform has its
+own mail system — a `mail_messages` row is created for every message and is
+delivered instantly to the recipient's mailbox:
 
-- Users see theirs in **Dashboard → Messages** (unread badge included) and
-  can message support from there.
-- Admins get a full **Mailbox** in the admin dashboard (inbox/sent tabs,
-  unread badge, read view, reply, and compose-to-any-user) — every platform
-  activity (registrations, deposits, withdrawals, investments, ROI payouts,
-  contact-form submissions, user support messages) lands there automatically.
-- The public **Contact Us** form on the landing page posts straight into the
-  admin mailbox.
+- Users see theirs in **Dashboard → Messages** (unread badge included) and can
+  message support from there..
+- Admins get a full **Mailbox** in the admin dashboard(inbox/sent tabs, unread
+  badge, read view, reply, and compose-to-any-user)— every platform activity
+  (registrations, deposits, withdrawals, investments, ROI payouts, contact-form
+  submissions, user support messages) lands there automatically..
+- The public **Contact Us** form on the landing page posts straight into the admin
+  mailbox..
+- **Optional real-inbox delivery via Resend:** set `RESEND_API_KEY` (and optional
+  `EMAIL_FROM` from a verified Resend domain, e.g. `no-reply@beatcashng.com`) and
+  every webmail message is also emailed to the recipient's real email inbox..
+  Sending is best-effort — if Resend is unset or fails, the built-in webmail still
+  works normally and nothing breaks..
 
 `src/utils/mailer.js` exposes the helpers (`notifyUser`, `notifyAdmins`,
 `sendUserMail`, `forwardContactMessage`); all sends are best-effort so a
