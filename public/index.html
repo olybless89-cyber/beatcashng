@@ -162,6 +162,7 @@ function renderPlans(plans) {
       <div class="plan-name">${p.name}</div>
       <div class="plan-roi">${Number(p.weekly_roi_pct)}<span>% / week</span></div>
       <div class="plan-range">${fmtNaira(p.min_amount)} — ${p.max_amount ? fmtNaira(p.max_amount) : '∞'}</div>
+        <div class="plan-profit">${planProfitText(p)}</div>
       <ul class="plan-features">
         <li><span class="f-icon">✓</span> ${p.songs_per_day} song(s) per day</li>
         <li><span class="f-icon">✓</span> Weekly automatic payout</li>

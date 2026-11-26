@@ -407,6 +407,7 @@ h1,h2,h3,h4,h5 { font-family: 'Bricolage Grotesque', system-ui, 'Segoe UI', Aria
 .plan-roi { font-family: 'Bricolage Grotesque', system-ui, 'Segoe UI', Arial, sans-serif; font-size: 2.3rem; font-weight: 800; color: var(--gold); margin: 0.8rem 0; }
 .plan-roi span { font-size: 1rem; color: var(--muted); font-family: 'Inter',sans-serif; font-weight: 500; }
 .plan-range { font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.85rem; }
+.plan-profit { font-size: 0.9rem; font-weight: 600; color: var(--gold-light); background: var(--gold-dim); border: 1px solid var(--gold-line); border-radius: 999px; padding: 0.35rem 0.85rem; display: inline-block; margin: -0.3rem 0 1rem; }
 .plan-features { list-style: none; text-align: left; margin-bottom: 1.3rem; }
 .plan-features li { font-size: 0.85rem; padding: 0.4rem 0; border-bottom: 1px solid var(--border2); display: flex; gap: 0.5rem; }
 .plan-features li:last-child { border-bottom: none; }

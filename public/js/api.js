@@ -72,3 +72,13 @@ function requireAdminLogin() {
 }
 
 function logout() { Auth.clear(); window.location.href = '/login.html'; }
+
+// Weekly profit range for a plan, in whole naira, e.g. "₦200 – ₦2,000 profit per week"
+function planProfitText(p) {
+  const pct = Number(p.weekly_roi_pct) / 100;
+  const whole = (n) => '₦' + n.toLocaleString('en-NG', { maximumFractionDigits: 0 });
+  const lo = Math.floor(Number(p.min_amount) * pct);
+  if (!p.max_amount) return `${whole(lo)}+ profit per week`;
+  const hi = Math.round(Number(p.max_amount) * pct);
+  return `${whole(lo)} – ${whole(hi)} profit per week`;
+}
